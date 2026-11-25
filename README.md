@@ -19,7 +19,7 @@
 MedCourse/
 ├── packages/
 │   ├── medcourse_core/         # 主线核心引擎 (冻结 v0.3.7 / mc-contract-0.2.1): 统计与路线 B kb_v22 / 闭合检查能力白名单与严格排除表 / 双时间轴与显式状态编译 / S4前缀非预期性 / "分别为"一对一数值门控 / S2抽取
-│   ├── s5_kit/                 # S5/S6 评测、审计与机制拆解套件: 17病种统一探针 / T1-T3 线性与神经(bge-small-zh)两阶段 TSTR / 零信任语义台账审计 / 4格 First-Try vs Post-Gate 机制拆解 / 阳性对照校准 MIA & 盲评打包
+│   ├── s5_kit/                 # S5/S6 评测、审计与 v0.4–v0.6.1 三路线闭环套件: 17病种统一探针 / T1-T3 线性与神经两阶段 TSTR / 零信任语义台账审计 / First-Try vs Post-Gate 机制拆解 / `v05_hybrid_engine.py`（68 类联合原型 + 双校验 + 32B 审稿 Critic）/ 三路线硬审计与 72 例双盲打包评测
 │   ├── route_b_kit/            # 路线 B 核心包 (v0.5): 开源 8B 多轮检索式临床路径建表与引文核验
 │   ├── bench_core/             # 独立评测台 (S0 v0.2): 六维度量化指标、负对照与记分牌聚合
 │   ├── gm_tools/               # 基线对比工具与对照实验脚本 (S1)
@@ -34,6 +34,7 @@ MedCourse/
 │       └── g6_core/            # 关6：多样性、长尾分布、Vendi 与留出词表覆盖
 ├── public_data/
 │   └── route_b_sources/        # 路线 B 公开中文临床路径与《抗菌药物临床应用指导原则》文本 (29 文件)
+├── reports/                    # `v0.6.0` / `v0.6.1` 三路线独立硬审计总表与 `gpt-6.1-sol` 72 例双盲评测终版报告
 ├── colab/
 │   ├── MedCourse_Colab_Ultra.ipynb   # Google Colab Ultra (A100/L4) 一键运行 Notebook
 │   ├── colab_bootstrap.py            # GPU 检查、127.0.0.1 vLLM 启动、路线 B 与虚构演示封装
@@ -55,7 +56,7 @@ python scripts/run_all_tests.py
 
 各模块包均保留原生目录结构与 `MANIFEST.sha256` 校验文件：
 - `medcourse_core`（`v0.3.7`，冻结版 `s1-pipeline-0.3.7` / `mc-contract-0.2.1`）：**230 项单元测试**（涵盖 `mc-stats-0.21` 动态表回退、路线 B `kb_v22.json` 协同与 `--kb-only` 冷启动、`Copula` 化验校准、四类主诉状态机与闭合检查-诊断能力表 `_POS_CONFIRM_CAPABILITY_RULES`、亚部位内镜/影像/病理护栏、严格阴性排除与院内合并症方向/术式硬约束、双时间轴与同日 `start_hm <= stop_hm` 编译、S4 反事实前缀非预期性收口、`--ablate-epistemic` 与 `--save-first-try` 对称认知消融开关、`gate.py` 数值单位与 `"分别为"` 一对一顺序配对 + `item_parallel_ambiguous` 阻断，及 `TestV036` / `TestV037ReviewerBCounterexamples` 全部回归反例）
-- `s5_kit`：**18 项单元测试**（17 病种 `--kb-only` 预规划校验、全量 `TemplateWriter` `Full`/`VisOnly`/`OracleLeak` 同源一致性、`T1/T2a/T2b/T3` 线性与 `tiny_bert` 神经探针两阶段冻结与 `fold 9` 守卫、`SMOKE10` 失败重启防跳过指纹印章、零信任语义台账 `build_v037_ledgers.py` 故障注入 5 项测试，以及 `First-Try` vs `Post-Gate` 四格核心机制归因拆解；在无 `sklearn`/`torch` 的纯标准库环境自动跳过需相应依赖的 4 项集成测试）
+- `s5_kit`：**18 项原核心单测 + `14` 项 `v0.6.1` 混合引擎端到端单元测试**（17 病种 `--kb-only` 预规划校验、全量 `TemplateWriter` `Full`/`VisOnly`/`OracleLeak` 同源一致性、`T1/T2a/T2b/T3` 线性与 `tiny_bert` 神经探针两阶段冻结与 `fold 9` 守卫、`SMOKE10` 失败重启防跳过指纹印章、零信任语义台账 `build_v037_ledgers.py` 故障注入 5 项测试、`First-Try` vs `Post-Gate` 四格核心机制归因拆解，以及 `test_v05_core_fixes.py` 涵盖跨文书 5400 字符锚定、儿科 `mg/kg/d` 锁定、`32B` 临床审稿 Critic 与人口学模板隔离验证；在无 `sklearn`/`torch` 的纯标准库环境自动跳过需相应依赖的 4 项集成测试）
 - `route_b_kit`：43 项单元测试（动态规划章节切分、去病名 BM25、`DECIDE -> ANSWER` 先置引用与 `provenance` 核验）
 - `gold_kit`：11 项单元测试
 - `gm_tools`：14 项单元测试
@@ -73,6 +74,15 @@ python scripts/run_all_tests.py
 - **S4 反事实前缀非预期性与对称认知消融（`v0.3.3` -> `S5-1` `N=2,000`）**：收紧 `compiler.course_focus` 长程摘要与 `copy_banned` 停药/症状前缀可观测边界，通过 `--ablate-epistemic` 与 `--save-first-try` 对称对照证实：下游神经学生模型（`BAAI/bge-small-zh-v1.5`）在去静默 `T2b` 更新检出上，`Synth-Full (FirstTry)` 即大胜 `VisOnly (FirstTry)` **`+0.3905 (p=0.003)`**（`PostGate +0.4428, p=0.001`；统一真实文本标签 `2x2` `Full|text_rule` 仍胜 `VisOnly|text_rule` `+0.3937, p=0.001`），等量 `Matched N=600` 在 `T1a` 上大胜同底座无规划 `DIRECT-32B` **`+0.1945 (p<0.001)`**。
 
 - **跨院通用国标成文与路线 B 融合（`v0.3.0 - v0.3.2`）**：接通 17 病种公开临床路径表 `medcourse/data/kb_v22.json` 与 `build_b_only_stats`（`route_b_kit` 187 格金标可用率 `86.1%`、引文覆盖 `93.6%`）；关闭正文句级硬拼贴（`splice_copy=False`），改用前置延续注入与 `RETRY_GUIDANCE` 错误码重采样，核心模块通过词表与共享谓词实现大幅瘦身。
+
+### `v0.6.1` 三路线端到端混合引擎与同盘 72 例双盲评测验证（Strict Victory Gate 通过）
+
+- **端到端混合架构升级（[`v05_hybrid_engine.py`](packages/s5_kit/v05_hybrid_engine.py)）**：在冻结底层底座之上落地 **68 类联合临床原型（[`build_f27_archetypes.py`](packages/s5_kit/build_f27_archetypes.py)）**、`Layer-2` 契约与合理性双校验、前序文书 `5400` 字符双端记忆防截断、反过度绝对化鉴别措辞、`J18.0`/`J21` 儿科 `mg/kg/d` 体重剂量锁定、人口学模板隔离及 **`32B` 临床药理/病理审稿 Critic（`audit_script_clinical_critic_llm`）**。
+- **三路线独立确定性硬审计（`27/27` 组四臂全过，[`v061_三路线四臂硬审计总表.md`](reports/v061_三路线四臂硬审计总表.md)）**：`route_a_only`（`10/10`）、纯零医院数据 `route_b`（`8/10`）、融合 `route_ab`（`9/11`）合计 `27` 组配对 `cond_C_gated` 实现 **`0` 未来剧透、`0` 均匀性硬缺陷、`27/27 (100%)` `HR<->DS` 入出院生命体征一致**（同期同底座 `direct_32b` 基线出现 `15/31` 硬缺陷及 `31/31` 入出院血压漏项）。
+- **外部 AI 同盘四臂 72 例双盲评测（`gpt-6.1-sol high`，`CASE_701–772`，[`v061 终版报告`](reports/v061_三路线四臂硬审计与GPT盲评终版报告_20261125.md)）**：
+  - **总体反超同底座直出（`Pooled K=18`）**：**`cond_C_gated = 64.78 ± 9.32`** > **`direct_32b = 62.94 ± 9.53`（`+1.83`，`dim1 +2.61`、`dim2 +1.11`）**；
+  - **单因子消融严格单调保序**：**`cond_C_gated (64.78) > cond_B_visible_only (63.39) > cond_A_unmasked (57.33)`**（`C-B = +1.39`、`C-A = +7.44, p = 3.8e-05`、`B-A = +6.06, p = 3.1e-05`）；
+  - **零医院数据路线 B 表现突出**：`route_b cond_C_gated = 74.67 ± 5.13` 领先 `direct_32b (61.33 ± 10.54)` 达 **`+13.33` 分（`5/1/0`）**。
 
 ---
 

@@ -33,6 +33,15 @@ PUBLIC_SOURCE_SUBDIRS = [
     ("产品开发/路线B/原文/abx_guideline_2015", "public_data/route_b_sources/abx_guideline_2015"),
 ]
 
+PUBLIC_REPORT_ALLOWLIST = [
+    ("产品开发/S5/v060_三路线四臂硬审计总表.md", "reports/v060_三路线四臂硬审计总表.md"),
+    ("产品开发/S5/v060_三路线四臂硬审计与GPT盲评终版报告_20261125.md", "reports/v060_三路线四臂硬审计与GPT盲评终版报告_20261125.md"),
+    ("产品开发/S5/v061_三路线四臂硬审计总表.md", "reports/v061_三路线四臂硬审计总表.md"),
+    ("产品开发/S5/v061_三路线四臂硬审计与GPT盲评终版报告_20261125.md", "reports/v061_三路线四臂硬审计与GPT盲评终版报告_20261125.md"),
+]
+
+STRICT_HYGIENE_SUBTREES = ("packages/s5_kit", "reports")
+
 SKIP_DIRS = {"__pycache__", ".pytest_cache", ".git", ".ipynb_checkpoints"}
 SKIP_SUFFIXES = {".pyc", ".pyo"}
 
@@ -105,6 +114,20 @@ def copy_public_texts(src: Path, dst: Path) -> int:
     return copied
 
 
+def copy_allowlisted_reports(ws: Path) -> int:
+    copied = 0
+    for src_rel, dst_rel in PUBLIC_REPORT_ALLOWLIST:
+        src = ws / src_rel
+        if not src.is_file():
+            raise FileNotFoundError(f"Missing allowlisted public report: {src}")
+        dst = REPO_ROOT / dst_rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
+        os.chmod(dst, stat.S_IWRITE | stat.S_IREAD)
+        copied += 1
+    return copied
+
+
 def verify_manifests() -> list:
     checked = []
     for manifest_path in sorted((REPO_ROOT / "packages").rglob("MANIFEST.sha256")):
@@ -155,6 +178,10 @@ def run_public_safety_gate() -> int:
                 m = pat.search(txt)
                 if m:
                     raise AssertionError(f"Forbidden text ({label}) in {rel}: {m.group(0)}")
+            if any(rel.as_posix().startswith(sub + "/") or rel.as_posix() == sub for sub in STRICT_HYGIENE_SUBTREES):
+                for raw_pat, lbl in [("\u00b7", "middle_dot"), ("\u8131\u76f2", "forbidden_tuomang"), ("\u8ba4\u8bc6\u8bba", "forbidden_epistemic"), ("91548", "local_user_id")]:
+                    if raw_pat in txt:
+                        raise AssertionError(f"Strict hygiene violation ({lbl}) in {rel}")
     return total_files
 
 
@@ -176,7 +203,9 @@ def main():
             n = copy_public_texts(ws / src_rel, REPO_ROOT / dst_rel)
             total_pub += n
             print(f"Synced public texts {dst_rel}: {n} files")
-        print(f"Total synced: {total_pkg} package files, {total_pub} public text files")
+        total_rep = copy_allowlisted_reports(ws)
+        print(f"Synced allowlisted reports: {total_rep} files")
+        print(f"Total synced: {total_pkg} package files, {total_pub} public text files, {total_rep} reports")
 
     manifests = verify_manifests()
     for pkg_rel, n in manifests:
