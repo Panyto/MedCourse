@@ -1,6 +1,6 @@
-# `stage4_kit` — Stage 4 (`Bridge A`) 同源状态迁移与留出终测套件
+# `stage4_kit` — Stage 4 (`Bridge A`) 临床事件流状态监督与留出终测套件
 
-本目录是 **MedCourse Stage 4 (`Bridge A`)** 下游状态迁移研究代码包，用于复用同一套时间可见性编译规则、以零大模型 API 费用在本地生成结构化临床时间线与标准状态账本（`VerifiedState`），在公开真实病历基准（`MIMIC-IV` / `CMB-Clin`）上验证三臂受控微调（`T-direct` / `T+SelfState` / `M+VerifiedState`），并提供只读独立留出终测与事后勘误复算工具。
+本目录是 **MedCourse Stage 4 (`Bridge A`)** 下游状态追踪延伸研究代码包，遵循与 MedCourse 住院病历相同的“双时间戳可见性切分 + 药嘱生命周期状态整理”设计原则，面向临床事件流接口**独立构造**（代码上与 `packages/s5_kit/v10_event_projector.py` 相互独立、零直接调用），以零大模型 API 费用在本地 CPU 批量生成结构化临床时间线与标准状态清单（`VerifiedState`），在公开真实病历基准（`MIMIC-IV` / `CMB-Clin`）上开展三臂受控微调（`Task-Only` / `+Self-State` / `+Verified-State`，代码代号 `T-direct` / `T+SelfState` / `M+VerifiedState`，测试推理阶段不增加额外上下文或轮次），并提供只读独立留出终测与事后勘误复算工具。
 
 ## 目录文件清单
 
@@ -8,12 +8,12 @@
 
 | 文件 | 作用说明 |
 |---|---|
-| `bridge_a_builder.py` | `Bridge A` 合成时间线与标准状态账本生成器（覆盖检验异步回报、检验面板分区、微生物药敏、药嘱启用/暂停/恢复/停用/同药重开四大领域，纯本地 CPU 零 API 费用运行） |
+| `bridge_a_builder.py` | `Bridge A` 合成时间线与标准状态清单生成器（覆盖检验异步回报、检验面板分区、微生物药敏、药嘱启用/暂停/恢复/停用/同药重开四大领域，纯本地 CPU 零 API 费用运行） |
 | `mimic_benchmark_builder.py` | 面向本地已获 PhysioNet 授权的 `MIMIC-IV` 数据的事件流抽题工具（仓库不含任何 `MIMIC-IV` 原始数据） |
-| `build_sft_corpus.py` | Stage 4A 早期纯文本合成病历 SFT 语料构造脚本（保留作负向基线复现记录） |
-| `generate_bridge_a_self_state.py` | 生成 `T+SelfState` 对照组（由基座模型自行推演中间状态）的辅助脚本 |
-| `train_bridge_a_lora.py` | `Bridge A` 三臂受控 QLoRA 微调脚本（`T-direct` / `T+SelfState` / `M+VerifiedState`） |
-| `train_stage4_lora.py` | Stage 4A 纯文本微调脚本（保留作负向基线复现记录） |
+| `build_sft_corpus.py` | Stage 4A 早期小样本纯中文合成病历 SFT 语料构造脚本（保留作负向对照复现记录） |
+| `generate_bridge_a_self_state.py` | 生成 `+Self-State`（`T+SelfState`）对照组（由基座模型自行推演中间状态）的辅助脚本 |
+| `train_bridge_a_lora.py` | `Bridge A` 三臂受控 QLoRA 微调脚本（`Task-Only` / `+Self-State` / `+Verified-State`） |
+| `train_stage4_lora.py` | Stage 4A 纯文本微调脚本（保留作负向对照复现记录） |
 | `eval_stage4_suite.py` | 统一多域状态评测脚本（JSON 检验、检验面板状态、微生物、药嘱轨迹与 `CMB-Clin`） |
 | `bridge_b_narrative_eval.py` | `Bridge B` 自由文本交班摘要评测脚本（`lab@320` 与 `med@512`） |
 | `rescore_stage4_v2.py` | 预测结果离线复评与细粒度指标汇总脚本 |
@@ -31,7 +31,7 @@
 
 | 文件 | 作用说明 |
 |---|---|
-| `demo_test_eval/analyze_demo_test_v2.py` | `MIMIC-IV demo_test` 75 例留出终测的患者簇配对 Bootstrap 与 `JOINT_SUPERIORITY` 判定脚本 |
+| `demo_test_eval/analyze_demo_test_v2.py` | `MIMIC-IV demo_test` 75 例留出终测的患者簇配对 Bootstrap 与双侧优势判定脚本 |
 | `demo_test_eval/run_bridge_b_demo_test.py` | `demo_test` 留出集的 `Bridge B` 自由文本交班评测入口 |
 | `demo_test_eval/test_demo_test_preflight.py` | 终测开封前预检与统计口径单元测试 |
 
