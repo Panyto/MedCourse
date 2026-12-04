@@ -1,95 +1,94 @@
-# MedCourse
+# MedCourse (`v1.4.13 + Stage 4 Bridge A v2`)
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Panyto/MedCourse/blob/main/colab/MedCourse_Colab_Ultra.ipynb)
 
-**MedCourse** 是一个面向**整次住院全周期连续中文病历合成**与**临床路径多轮检索建表**的模块化工程框架，覆盖入院记录（`HR`）、首次病程（`FP`）、上级查房（`SUP`）、日常病程（`DAILY`）、术前小结（`PRE`）、术后首次病程（`POST`）及出院记录（`DS`）7 类连续文书的轨迹规划、按日可见性编译、受控成文、确定性门控与独立评测。
+**MedCourse** 是一个面向**整次住院多角色纵贯病历合成**与**时间忠实外部下游迁移评测**的开源工程与研究框架，覆盖入院记录（`HR`）、首次病程（`FP`）、上级查房（`SUP`）、日常病程（`DAILY`）、术前小结（`PRE`）、手术记录（`OP`）、麻醉记录（`ANES`）、术后首程（`POST`）、独立有创操作（`PROC`）与出院记录（`DS`）全周期编译，以及面向公开真实病房数据（`MIMIC-IV` / `CMB-Clin`）的状态监督迁移套件 [`stage4_kit`](packages/stage4_kit/)。
 
-**核心方法定位**：
-1. **双源先验互补分工**：**路线 A（$k \ge 11$ 受控聚合统计）**承担全院疾病谱、多病共存、高斯 `Copula` 化验极端尾部、检查回报延迟及真实早期诊疗异质性底座（在 17 病种 `D0-1` 非既往史统一文本探针下，`Route-B` `--kb-only` 典型化程度极高，`Exams Only AUROC = 0.8259`，而融合路线 A 的 `Route-AB` 回归至 `0.5741`，更接近真实医院对照 `0.6773`）；**路线 B（`route_b_kit v0.5`，`kb_v22.json`）**承担 `--kb-only` 100% 零私有数据冷启动可复现基准、$k < 11$ 儿科与专科细分路径长尾补全，以及 17 标杆病种先验消融对照。
-2. **上游状态编译决定纵向演进上限、轻量化门控守住安全与数值底线**：轨迹规划（$s_t$）配合双时间轴可见性与显式诊断断言编译（$b_{t,k}$），在**固定临床规则、固定 2,000 条轨迹且未经任何 `gate.py` 重写的 `First-Try` (`attempt=0`) 阶段**，即独立消除了 **`97.98%`** 的未来结果剧透（`OracleLeak 99.2% -> Full First-Try 2.0%`），并将证据后诊断漏更新率由 `VisOnly` 的 **`95.44%`**（确诊 `89.34%` / 排除 `100.0%`）骤降至 **`5.61%`**（确诊 `6.56%` / 排除 `4.91%`，贡献了全部状态更新增益，而单靠 `gate.py` 重试在 `VisOnly` 上减漏为 `0.00pp`）。针对大模型自审仍高漏检严重用药、常识错配及并行数值互换的短板，闭合式规则白名单与确定性 `gate.py`（`29` 项 `HARD_SECTION_FAILS` + `item_parallel_ambiguous` + `RETRY_GUIDANCE` 定向重写）聚焦拦截尾部表面越界、药典极值与跨篇一致性。
-3. **规则边界与透明披露**：手工临床能力表与排除白名单已**冻结至 `v0.3.7`**，严格作为输入事实临床相容性前置过滤器而非核心算法增益来源；在严格执行“无直接检验或偶发佐证的院内合并症候选一律删弃”原则下，预规划账本（`3,020` 臂例次）中约 `82.04%` 缺直接依据候选被剔除，清晰界定了当前合成器覆盖现行冻结规则可支撑的纵向演化范围。
-
-> **隐私与合规边界声明**：本开源仓库仅包含**纯代码模块、确定性临床规则表、虚构单测夹具、公开卫健委临床路径纯文本以及 Colab 运行工具**；**不包含**任何医院原始或去标识住院病历（`deid_run9`）、真实抽取事件或统计参数表（`stats_v*.json`）、留出折（`fold 8 / fold 9`）及受控评估结果。涉真数据抽取、统计建模与下游检验须在课题组自有受控离线服务器执行。
+> **2026-12-04 仓内口径同步**：主线核心生成引擎已永久冻结为 **`MedCourse v1.4.13`**，并与 Stage 4 下游状态监督迁移套件 **`Bridge A v2`** 一并同步至本仓库；详细方法论证见 [`MedCourse_v1413_详细方法架构与核心创新点说明_20261204.md`](reports/MedCourse_v1413_详细方法架构与核心创新点说明_20261204.md)。
 
 ---
 
-## 一、仓库目录结构
+## 一、Option I 双耦合主线与核心方法概览
+
+1. **创新点 1：形式化时间可见性编译与编译期非干扰（`v1.4.13`，`Property B1`）**
+   - 核心编译器 [`v14_core_engine.py`](packages/s5_kit/v14_core_engine.py)、[`v10_event_projector.py`](packages/s5_kit/v10_event_projector.py) 与 [`v10_prompts.py`](packages/s5_kit/v10_prompts.py) 显式区分**事件发生时刻（`order_ts`）**、**报告可用时刻（`result_ts`）**与**文书截断时刻（`t`）**，将强类型临床剧本 $S$ 投影为互斥四态异步证据、离散诊断认知状态机（`疑似 -> 悬置 -> 确诊/排除` 及未回分期遮蔽）与药物/抗栓/围术期/算术归约账本。
+   - 经 `15` 项属性测试与 `20` 项核心合同测试验证字节级编译期非干扰 **`B1`**（[`test_v14_core_suite.py`](packages/s5_kit/test_v14_core_suite.py) + [`test_v14_noninterference_suite.py`](packages/s5_kit/test_v14_noninterference_suite.py)共 **`35/35 OK`**），活跃 `re.compile` 自 `v1.4.6` 起永久冻结为 **`84`**、遗留生产导入为 `0`。
+   - **双轨零真实住院病历先验**：`Thin-A` 宏观脱敏画像（含库外长尾 `OOKB`）+ `Route-B-100` 公开临床路径知识库 [`kb_v30_nhc100.json`](packages/s5_kit/kb_v30_nhc100.json)（经 [`build_nhc100_public_kb.py`](packages/s5_kit/build_nhc100_public_kb.py) 构建，覆盖 `126` 个卫健委 2019 版路径，句级溯源 `2,633/2,651 = 99.32%`）。
+
+2. **创新点 2：`Compile-Before-Write` 与两代负向消融证伪重型事后语义重写**
+   - **`v1.2 C1/C2` 负向消融**：启用全档案事后审计与局部改写额外消耗 `47+` 次调用仅交付 `35/48 (72.9%)`，盲评以 `6:12 (-1.72)` 败于无重写纯编译基线。
+   - **`v1.4.8 B2` 受控机制归因消融**（[`v148_阶段2_B2机制归因消融与校园DeepSeek上限评估报告_20261201.md`](reports/v148_阶段2_B2机制归因消融与校园DeepSeek上限评估报告_20261201.md)）：在固定剧本 `K=17` 配对盲评中，零重试纯编译 `cond_C_compile_only`（`83.82±7.68`, `Top-1 13/17`）显著优于叠加 6 项事后语义正则重试的 `cond_M`（`81.94`, `0:8:9, p = 0.007812`）。自 `v1.4.9` 起正式锁定 `failsafe_mode="structural"`，写手首过率稳定在 **`100%`**。
+
+3. **`Dev-48`（`v1.4.12` / `v1.4.13`）生成端双盲实证**（[`v1412_报告`](reports/v1412_阶段3主实验48例官方双轨盲评与资源账单报告_20261201.md)、[`v1413_冻结报告`](reports/v1413_最小契约冻结与Astra阶段4前置共识报告_20261202.md)）
+   - **Track A 端到端（`K=47`，无时间表）**：`cond_M_medcourse` **`83.94±6.36`** vs `direct_matched` **`76.96±11.61`**（`+6.98`, `33/47 = 70.2%`, `p = 0.007943`），`Safety` 红线由 `19.1% (9/47)` 降至 `4.3% (2/47)`，`Temporal` 由 `63.8%` 降至 `34.0%`，`OOKB 4/4` 全胜（`87.00` vs `71.25`）。
+   - **Track B 固定剧本（`K=47`，附时间表）**：`cond_M` **`85.79±6.17`** vs `cond_T_ts_prefix` **`84.87±6.34`** vs `cond_P_prefix_only` **`67.28±7.31`**（对 `cond_P` `47:0:0, +18.51, p < 1e-6`；全上下文微观泄露率 $L_e$ 由 `cond_P 75.5%` 降至 `cond_T / cond_M 5.9%`）。我们如实报告：`cond_M` 相对强时间戳基线 `cond_T` 在当前开发集均分增量温和（`+0.91`, `p = 0.2682`），且 `v1.4.13` 定向回归对 `5/5` 契约目标 Bug 实现清零。
+
+4. **Stage 4 下游状态监督迁移（`stage4_kit`，`Bridge A v2 Path A` 诚实边界）**
+   - **正式撤回纯文本迁移旧主张**：复现 `N=47` 纯合成文本 LoRA SFT 在 `MIMIC-IV demo_dev` 与自由文本交班 `Bridge B lab@320` 的表现后（`J_paired_value`: `M 0.7267` vs `T 0.9267` vs `Base Qwen3-8B 0.9800`），坦诚撤回“仅靠少量纯文本直接微调迁移状态跟踪”的旧主张。
+   - **受控三臂 `Bridge A v2`（[`bridge_a_builder.py`](packages/stage4_kit/bridge_a_builder.py) + [`train_bridge_a_lora.py`](packages/stage4_kit/train_bridge_a_lora.py)）**：在对齐同一 `Base Qwen3-8B`、`880` 主任务、`235` 中文回放与 `1,194/1,200` 对齐状态索引（`--epochs 1 --scheduler-epochs 3 --max-len 4096`，`140` 有限步、`0` 丢弃）的设置下对比 `T-direct`、`T+SelfState` 与 `M+VerifiedState`。
+   - **开发集 `demo_dev` 固定三种子（`s42/s43/s44`）全量事实与边界声明**：
+     - 原 `v2` 4.2 门控上 `M+VerifiedState` 三个种子均 **`STOPPED (4/6)`**（`s44` `Bridge B lab@320 = 0.9000`）；当前 `Path A` 为**先见开发结果、后在终测前锁定的事后扩展方案**；
+     - 扩展主终点 `JSON mimic_medication target_overall_acc`（`n=92`）：`Base Qwen3-8B 0.5870`、`T-direct 0.7391`、`T+SelfState 0.7355`、`M+VerifiedState 0.7681`（患者聚类 Bootstrap `97.5%` 置信区间 `+0.0326 [-0.0435, +0.1087]` 与 `+0.0290 [-0.0278, +0.0922]` 均跨零，开发集结论 **`INCONCLUSIVE`**）；
+     - 同步披露混合与负向指标：`M+VerifiedState` 在 `JSON mimic_microbiology`（`1.0000`）与 `Bridge B med@512`（`0.8768`）领先，但在 `mimic_lab_panel_state` 严格 `macro_state_f1` 落后 `T+SelfState`（`0.3930 vs 0.4973, -0.1043 [-0.2012, -0.0032]`）；
+     - 算力与局限披露：`M+VerifiedState` 使用 `406,617` 监督 tokens（`T-direct 93,081` 的 `4.37x`）与 `5,595.6s` 训练墙钟时长（`2.41x`），不做算力对等效率宣称；`CMB-Clin`（`0.1733 vs Base 0.1369`）限于“在该评测终点上未观察到退化”；冻结 [`eval_stage4_suite.py`](packages/stage4_kit/eval_stage4_suite.py) `norm_org_exact()` 存在剥离中文菌名的已知缺陷（不影响英文 `MIMIC-IV`）；目前受独立外置包 [`demo_test_eval/`](packages/stage4_kit/demo_test_eval/) 规范的 `MIMIC-IV demo_test` 一次性只读终测正在运行（完成后 `100%` 如实公开）。
+
+---
+
+## 二、隐私、DUA 合规与封存声明
+
+> **公开仓库零涉敏边界**：本仓库仅包含**纯代码模块、确定性临床规则表、虚构单测夹具、公开卫健委/指南纯文本以及脱敏公开方法报告**；**不包含**任何医院原始或去标识住院病历（`deid_run9`）、统计参数表（`stats_v*.json`）、留出折（`fold 8 / fold 9`），亦**不包含**任何 `MIMIC-IV` 数据行或探针（`.jsonl` 受 [`sync_from_workspace.py`](scripts/sync_from_workspace.py) 白名单强门禁拦截以严格遵守 PhysioNet DUA），且不含任何 API 密钥、服务器 IP 或个人本地路径。
+
+---
+
+## 三、仓库目录结构
 
 ```text
 MedCourse/
 ├── packages/
-│   ├── medcourse_core/         # 主线核心引擎 (冻结 v0.3.7 / mc-contract-0.2.1): 统计与路线 B kb_v22 / 闭合检查能力白名单与严格排除表 / 双时间轴与显式状态编译 / S4前缀非预期性 / "分别为"一对一数值门控 / S2抽取
-│   ├── s5_kit/                 # S5/S6 评测、审计与 v0.4–v0.6.1 三路线闭环套件: 17病种统一探针 / T1-T3 线性与神经两阶段 TSTR / 零信任语义台账审计 / First-Try vs Post-Gate 机制拆解 / `v05_hybrid_engine.py`（68 类联合原型 + 双校验 + 32B 审稿 Critic）/ 三路线硬审计与 72 例双盲打包评测
-│   ├── route_b_kit/            # 路线 B 核心包 (v0.5): 开源 8B 多轮检索式临床路径建表与引文核验
-│   ├── bench_core/             # 独立评测台 (S0 v0.2): 六维度量化指标、负对照与记分牌聚合
-│   ├── gm_tools/               # 基线对比工具与对照实验脚本 (S1)
-│   ├── gold_kit/               # 事件抽取金标分层抽样、局部标注服务与评分工具
-│   └── rules/                  # 独立冻结的各关卡确定性临床规则包
-│       ├── ruler_g1_core/      # 关1：单篇事实一致性规则
-│       ├── b7_rules/           # 关1：常识与临床逻辑校验规则
-│       ├── g2_core/            # 关2：跨文书时序与标准检查词表
-│       ├── g3_core/            # 关3：药典与生理极值规则 (0.3)
-│       ├── g3_core_v02/        # 关3：历史基准兼容版 (0.2, 供 bench_core 对比)
-│       ├── g45_core/           # 关4/5：信息单元、真实感与 C2ST 特征工具
-│       └── g6_core/            # 关6：多样性、长尾分布、Vendi 与留出词表覆盖
+│   ├── s5_kit/                 # 现行永久冻结 `v1.4.13` 核心引擎 (v14_core_engine / v10_event_projector / v10_prompts / B1 35 项单测 / kb_v30_nhc100.json) 与 MANIFEST.sha256 归档组件
+│   ├── stage4_kit/             # Stage 4 `Bridge A v2` 构建、训练、评测套件 (24 项单测) + 只读外置 `demo_test_eval/` (4 项预检单测)
+│   ├── medcourse_core/         # 历史冻结引擎 (v0.3.7 / mc-contract-0.2.1，230 项单测，与 v1.4.13 公开基准严格隔离)
+│   ├── route_b_kit/            # 路线 B 临床路径多轮检索与引文核验套件 (43 项单测)
+│   ├── bench_core/             # 独立规则与多维评测台 (62 项单测)
+│   ├── gm_tools/               # 基线对比工具与对照实验脚本 (14 项单测)
+│   ├── gold_kit/               # 事件抽取金标分层抽样与评分工具 (11 项单测)
+│   └── rules/                  # 各关卡冻结确定性临床规则包 (ruler_g1_core, b7_rules, g2_core, g3_core, g3_core_v02, g45_core, g6_core)
 ├── public_data/
-│   └── route_b_sources/        # 路线 B 公开中文临床路径与《抗菌药物临床应用指导原则》文本 (29 文件)
-├── reports/                    # `v0.6.0` / `v0.6.1` 三路线独立硬审计总表与 `gpt-6.1-sol` 72 例双盲评测终版报告
+│   └── route_b_sources/        # 公开卫健委 2019 临床路径、县级规范与《抗菌药物临床应用指导原则》纯文本
+├── reports/                    # 脱敏公开文档：v1.4.13 方法架构总览、v1.4.8 B2、v1.4.9、v1.4.12 Dev-48、v1.4.13 冻结与 v1.3.0 Test-48 报告
 ├── colab/
-│   ├── MedCourse_Colab_Ultra.ipynb   # Google Colab Ultra (A100/L4) 一键运行 Notebook
-│   ├── colab_bootstrap.py            # GPU 检查、127.0.0.1 vLLM 启动、路线 B 与虚构演示封装
-│   └── README_Colab.md               # Colab Ultra 启用条件与操作说明
+│   ├── MedCourse_Colab_Ultra.ipynb
+│   ├── colab_bootstrap.py
+│   └── README_Colab.md
 └── scripts/
-    ├── run_all_tests.py        # 全仓 MANIFEST + 6 套单元测试一键运行脚本
-    └── sync_from_workspace.py  # 工作区同步与公开仓库安全门禁脚本
+    ├── run_all_tests.py        # 全仓 13 组 MANIFEST 校验 + 公开安全门禁 + 8 套全量单元测试一键运行脚本
+    └── sync_from_workspace.py  # 工作区同步、公开报告脱敏与安全扫描脚本
 ```
 
 ---
 
-## 二、快速验证与本地测试
+## 四、快速验证与本地测试
 
-在仓库根目录执行以下命令，可一键校验全部 **13 个代码包**的 `MANIFEST.sha256`、公开仓库安全扫描以及全套单元测试（测试均使用内置虚构夹具，不依赖真实病历或外部 GPU）：
+在仓库根目录执行以下命令，可一键完成 **13 个代码包 `MANIFEST.sha256` 校验**、**公开安全门禁全量扫描**与 **8 套核心单元测试**（全部使用内置虚构夹具，不依赖真实病历、MIMIC-IV 数据或外部 GPU）：
 
 ```bash
 python scripts/run_all_tests.py
 ```
 
-各模块包均保留原生目录结构与 `MANIFEST.sha256` 校验文件：
-- `medcourse_core`（`v0.3.7`，冻结版 `s1-pipeline-0.3.7` / `mc-contract-0.2.1`）：**230 项单元测试**（涵盖 `mc-stats-0.21` 动态表回退、路线 B `kb_v22.json` 协同与 `--kb-only` 冷启动、`Copula` 化验校准、四类主诉状态机与闭合检查-诊断能力表 `_POS_CONFIRM_CAPABILITY_RULES`、亚部位内镜/影像/病理护栏、严格阴性排除与院内合并症方向/术式硬约束、双时间轴与同日 `start_hm <= stop_hm` 编译、S4 反事实前缀非预期性收口、`--ablate-epistemic` 与 `--save-first-try` 对称认知消融开关、`gate.py` 数值单位与 `"分别为"` 一对一顺序配对 + `item_parallel_ambiguous` 阻断，及 `TestV036` / `TestV037ReviewerBCounterexamples` 全部回归反例）
-- `s5_kit`：**18 项原核心单测 + `14` 项 `v0.6.1` 混合引擎端到端单元测试**（17 病种 `--kb-only` 预规划校验、全量 `TemplateWriter` `Full`/`VisOnly`/`OracleLeak` 同源一致性、`T1/T2a/T2b/T3` 线性与 `tiny_bert` 神经探针两阶段冻结与 `fold 9` 守卫、`SMOKE10` 失败重启防跳过指纹印章、零信任语义台账 `build_v037_ledgers.py` 故障注入 5 项测试、`First-Try` vs `Post-Gate` 四格核心机制归因拆解，以及 `test_v05_core_fixes.py` 涵盖跨文书 5400 字符锚定、儿科 `mg/kg/d` 锁定、`32B` 临床审稿 Critic 与人口学模板隔离验证；在无 `sklearn`/`torch` 的纯标准库环境自动跳过需相应依赖的 4 项集成测试）
-- `route_b_kit`：43 项单元测试（动态规划章节切分、去病名 BM25、`DECIDE -> ANSWER` 先置引用与 `provenance` 核验）
-- `gold_kit`：11 项单元测试
-- `gm_tools`：14 项单元测试
-- `bench_core`：62 项单元测试（在安装 `scikit-learn` 的环境如 Colab 下运行全部端到端测试；纯标准库环境自动跳过需 `sklearn` 的 `TestEndToEnd`）
-
-### `medcourse_core v0.3.2 -> v0.3.7` 与 `s5_kit` 核心演进摘要
-
-- **闭合能力规则收口、并列数值门控与零信任审计（`v0.3.5 -> v0.3.7` 规则冻结 + `s5_kit`）**：
-  - **严格阳性/阴性证据闭环**：彻底移除 `planner.py` 末尾基于粗粒度器官/模态的默认放行兜底，以闭合表 `_POS_CONFIRM_CAPABILITY_RULES`、`site_ok` 与亚部位关键词阻断越界检查确诊；阴性排除仅认可匹配 `_STRICT_NEGATIVE_EXCL_RULES` 的专项阴性检查；院内新增合并症必须绑定严格检验方向、有限偶发形态学发现或性别+产科/器官匹配术式，否则删弃候选并记入 `comorb_ledger`（于 `3,020` 臂例次跨章透明披露 `82.04%` 候补删弃界限）；冻结 `mc-contract-0.2.1` 全量校验与日内 `HH:MM` 单调排序。
-  - **并行数值门控防漏放**：升级 `gate.audit_item_numbers`，取消 `"分别为"` 并列句静默跳过，执行一对一顺序配对（数值互换立即拦为 `item_number_mismatch`、混入旧值拦为 `item_stale_value`，歧义或不配对句式触发 `item_parallel_ambiguous` 并进入重写指引）。
-  - **机制归因与零信任审计固化**：[`build_v037_ledgers.py`](packages/s5_kit/build_v037_ledgers.py) 不轻信预置标记，独立按目标诊断与引用 `evidence_ids` 重核相容性（在 `3,020` 臂例次规划 trajectories 上实现契约与语义规则违例 `0/0`）；[`analyze_mechanism_contribution.py`](packages/s5_kit/analyze_mechanism_contribution.py) 在固定规则与同一批规划轨迹上，将上游显式状态编译（`First-Try`）与门控重试（`Post-Gate`）解耦。
-
-- **临床常识封口与无微调 `32B` 主线定型（`v0.3.4`）**：合入无切口/产科早孕未娩/新生儿与儿童剂量/`Z51` 肿瘤专科与裸影像 8 项临床常识护栏（单测至 `218/218`），经受控服务器实测 `BLIND10` `10/10`、`P80` 成活 `78/80`（`oracle2 O/A/B = 0/0/0`）；基于单院 LoRA 微调在 `S3` 暴露的低频片段复现（`254/254`, `stay_1nn_cos AUC = 0.9682`），确立 **`Qwen3-32B-AWQ` + 国家卫健委病历规范免微调成文**并将单院 LoRA 转为 `S6-1` 阳性标尺，导出经 `8,980` 参考库 30-gram 严格筛查（留存 `45.46%`、`after_g30=0`）使成员推断 `combined AUC` 稳定在 `0.4844`。
-
-- **S4 反事实前缀非预期性与对称认知消融（`v0.3.3` -> `S5-1` `N=2,000`）**：收紧 `compiler.course_focus` 长程摘要与 `copy_banned` 停药/症状前缀可观测边界，通过 `--ablate-epistemic` 与 `--save-first-try` 对称对照证实：下游神经学生模型（`BAAI/bge-small-zh-v1.5`）在去静默 `T2b` 更新检出上，`Synth-Full (FirstTry)` 即大胜 `VisOnly (FirstTry)` **`+0.3905 (p=0.003)`**（`PostGate +0.4428, p=0.001`；统一真实文本标签 `2x2` `Full|text_rule` 仍胜 `VisOnly|text_rule` `+0.3937, p=0.001`），等量 `Matched N=600` 在 `T1a` 上大胜同底座无规划 `DIRECT-32B` **`+0.1945 (p<0.001)`**。
-
-- **跨院通用国标成文与路线 B 融合（`v0.3.0 - v0.3.2`）**：接通 17 病种公开临床路径表 `medcourse/data/kb_v22.json` 与 `build_b_only_stats`（`route_b_kit` 187 格金标可用率 `86.1%`、引文覆盖 `93.6%`）；关闭正文句级硬拼贴（`splice_copy=False`），改用前置延续注入与 `RETRY_GUIDANCE` 错误码重采样，核心模块通过词表与共享谓词实现大幅瘦身。
-
-### `v0.6.1` 三路线端到端混合引擎与同盘 72 例双盲评测验证（Strict Victory Gate 通过）
-
-- **端到端混合架构升级（[`v05_hybrid_engine.py`](packages/s5_kit/v05_hybrid_engine.py)）**：在冻结底层底座之上落地 **68 类联合临床原型（[`build_f27_archetypes.py`](packages/s5_kit/build_f27_archetypes.py)）**、`Layer-2` 契约与合理性双校验、前序文书 `5400` 字符双端记忆防截断、反过度绝对化鉴别措辞、`J18.0`/`J21` 儿科 `mg/kg/d` 体重剂量锁定、人口学模板隔离及 **`32B` 临床药理/病理审稿 Critic（`audit_script_clinical_critic_llm`）**。
-- **三路线独立确定性硬审计（`27/27` 组四臂全过，[`v061_三路线四臂硬审计总表.md`](reports/v061_三路线四臂硬审计总表.md)）**：`route_a_only`（`10/10`）、纯零医院数据 `route_b`（`8/10`）、融合 `route_ab`（`9/11`）合计 `27` 组配对 `cond_C_gated` 实现 **`0` 未来剧透、`0` 均匀性硬缺陷、`27/27 (100%)` `HR<->DS` 入出院生命体征一致**（同期同底座 `direct_32b` 基线出现 `15/31` 硬缺陷及 `31/31` 入出院血压漏项）。
-- **外部 AI 同盘四臂 72 例双盲评测（`gpt-6.1-sol high`，`CASE_701–772`，[`v061 终版报告`](reports/v061_三路线四臂硬审计与GPT盲评终版报告_20261125.md)）**：
-  - **总体反超同底座直出（`Pooled K=18`）**：**`cond_C_gated = 64.78 ± 9.32`** > **`direct_32b = 62.94 ± 9.53`（`+1.83`，`dim1 +2.61`、`dim2 +1.11`）**；
-  - **单因子消融严格单调保序**：**`cond_C_gated (64.78) > cond_B_visible_only (63.39) > cond_A_unmasked (57.33)`**（`C-B = +1.39`、`C-A = +7.44, p = 3.8e-05`、`B-A = +6.06, p = 3.1e-05`）；
-  - **零医院数据路线 B 表现突出**：`route_b cond_C_gated = 74.67 ± 5.13` 领先 `direct_32b (61.33 ± 10.54)` 达 **`+13.33` 分（`5/1/0`）**。
+校验清单包含：
+- `0. MANIFEST & Public Safety Gate`（13 份 `MANIFEST.sha256` + 禁用后缀/私密文本/本地路径/中点字符扫描）
+- `1. medcourse_core`（`230` tests）
+- `2. route_b_kit`（`43` tests）
+- `3. gold_kit`（`11` tests）
+- `4. gm_tools`（`14` tests）
+- `5. bench_core`（`62` tests，无 `sklearn` 时自动跳过需其支持的端到端测试）
+- `6. s5_kit`（`test_v14_core_suite.py` + `test_v14_noninterference_suite.py` `35` tests + `test_s5_kit.py` `18` tests，含 `B1` 编译期非干扰验证）
+- `7. stage4_kit`（`test_bridge_a.py` + `test_stage4_kit.py` `24` tests）
+- `8. stage4_kit/demo_test_eval`（`test_demo_test_preflight.py` `4` tests）
 
 ---
 
-## 三、Google Colab Ultra 备用方案（公开/无隐私任务）
+## 五、Google Colab Ultra 备用入口与历史口径隔离
 
-当自有受控服务器算力紧张且任务**无需接触任何真实医院数据**（如扩展公开临床路径知识库、`route_b_kit` 消融测试、`--kb-only` 纯公开病历合成演示或虚构夹具端到端调试）时，可点击顶部 **`Open in Colab`** 徽章启动 [`MedCourse_Colab_Ultra.ipynb`](colab/MedCourse_Colab_Ultra.ipynb)：
-
-1. Runtime 选择 **`A100 GPU` + `High-RAM`**（或 `L4 GPU 24GB`，Colab Ultra）；
-2. 可选挂载 Google Drive 持久化缓存模型权重与输出；
-3. 自动拉起绑定 `127.0.0.1:8101` 的 vLLM 服务（`Qwen/Qwen3-32B-AWQ` 适配 `v0.3.2` 国标合成，`Qwen/Qwen3-8B` 适配路线 B 建表），支持 `run_route_b`、`run_kb_only_demo`（`--kb-only` 17 病种公开路径合成）及 `run_synthetic_fixture_demo`。详细说明见 [`colab/README_Colab.md`](colab/README_Colab.md)。
+- **Colab Ultra 演示**：需在无本地 GPU 时跑通公开路径检索或虚构演示，可点击顶部 **`Open in Colab`** 徽章或查阅 [`colab/README_Colab.md`](colab/README_Colab.md)。
+- **历史版本严格隔离声明**：`medcourse_core v0.3.x`（如早期院内 2,000 例 `T1/T2` 消融）与 `v1.3.0`（`Test-48` [`v130 盲评报告`](reports/v130_去C2轻量架构与未见测试集72例考卷B盲评报告_20261129.md)）仅作为演进档案留存，绝不与现行 `MedCourse v1.4.13` 及 `Stage 4 Bridge A v2` 公开基准混并统计。

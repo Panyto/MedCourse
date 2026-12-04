@@ -97,6 +97,18 @@ def main():
             RULES / "g6_core",
         ],
     )
+    run_step(
+        "7. stage4_kit",
+        [sys.executable, "-B", "-m", "unittest", "discover", "-s", ".", "-p", "test_*.py"],
+        PKGS / "stage4_kit",
+        extra_py_paths=[PKGS / "stage4_kit"],
+    )
+    run_step(
+        "8. stage4_kit/demo_test_eval",
+        [sys.executable, "-B", "-m", "unittest", "discover", "-s", "demo_test_eval", "-p", "test_*.py"],
+        PKGS / "stage4_kit",
+        extra_py_paths=[PKGS / "stage4_kit", PKGS / "stage4_kit" / "demo_test_eval"],
+    )
     print("\nALL REPOSITORY TESTS AND MANIFEST CHECKS PASSED!", flush=True)
 
 

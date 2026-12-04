@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sync active MedCourse packages and public Route B source texts from workspace, verify MANIFESTs and public safety."""
+"""Sync active MedCourse packages (including frozen v1.4.13 and stage4_kit), public Route B source texts, and sanitized reports from workspace, then verify MANIFESTs and public safety."""
 import argparse
 import hashlib
 import os
@@ -17,7 +17,7 @@ PACKAGE_MAP = [
     ("产品开发/S0/bench_core", "packages/bench_core"),
     ("产品开发/S1/gm_tools", "packages/gm_tools"),
     ("产品开发/S1/gold_kit", "packages/gold_kit"),
-    ("产品开发/S5/s5_kit", "packages/s5_kit"),
+    ("产品开发/S5/stage4_kit", "packages/stage4_kit"),
     ("关1_单篇事实一致/2_代码/ruler_g1_core", "packages/rules/ruler_g1_core"),
     ("关1_单篇事实一致/2_代码/b7_rules", "packages/rules/b7_rules"),
     ("关2_跨文书时序一致/2_代码/g2_core", "packages/rules/g2_core"),
@@ -27,6 +27,22 @@ PACKAGE_MAP = [
     ("关6_多样性与长尾/2_代码/g6_core", "packages/rules/g6_core"),
 ]
 
+S5_KIT_SRC = "产品开发/S5/s5_kit"
+S5_KIT_DST = "packages/s5_kit"
+S5_KIT_V14_ACTIVE_FILES = (
+    "v14_core_engine.py",
+    "v10_event_projector.py",
+    "v10_prompts.py",
+    "v14_cohort_filter.py",
+    "run_v14_ablation.py",
+    "v14_quad_blind_pack_and_score.py",
+    "build_nhc100_public_kb.py",
+    "kb_v30_nhc100.json",
+    "kb_cdss_tools.py",
+    "test_v14_core_suite.py",
+    "test_v14_noninterference_suite.py",
+)
+
 PUBLIC_SOURCE_SUBDIRS = [
     ("产品开发/路线B/原文/nhc2019_text", "public_data/route_b_sources/nhc2019_text"),
     ("产品开发/路线B/原文/cma_county", "public_data/route_b_sources/cma_county"),
@@ -34,13 +50,17 @@ PUBLIC_SOURCE_SUBDIRS = [
 ]
 
 PUBLIC_REPORT_ALLOWLIST = [
-    ("产品开发/S5/v060_三路线四臂硬审计总表.md", "reports/v060_三路线四臂硬审计总表.md"),
-    ("产品开发/S5/v060_三路线四臂硬审计与GPT盲评终版报告_20261125.md", "reports/v060_三路线四臂硬审计与GPT盲评终版报告_20261125.md"),
-    ("产品开发/S5/v061_三路线四臂硬审计总表.md", "reports/v061_三路线四臂硬审计总表.md"),
-    ("产品开发/S5/v061_三路线四臂硬审计与GPT盲评终版报告_20261125.md", "reports/v061_三路线四臂硬审计与GPT盲评终版报告_20261125.md"),
+    ("产品开发/MedCourse_详细方法架构与核心创新点说明_20261204.md", "reports/MedCourse_v1413_详细方法架构与核心创新点说明_20261204.md"),
+    ("产品开发/S5/v1413_最小契约冻结与Astra阶段4前置共识报告_20261202.md", "reports/v1413_最小契约冻结与Astra阶段4前置共识报告_20261202.md"),
+    ("产品开发/S5/v1412_阶段3主实验48例官方双轨盲评与资源账单报告_20261201.md", "reports/v1412_阶段3主实验48例官方双轨盲评与资源账单报告_20261201.md"),
+    ("产品开发/S5/v149_前置收口验收与裁判校准报告_20261201.md", "reports/v149_前置收口验收与裁判校准报告_20261201.md"),
+    ("产品开发/S5/v148_阶段2_B2机制归因消融与校园DeepSeek上限评估报告_20261201.md", "reports/v148_阶段2_B2机制归因消融与校园DeepSeek上限评估报告_20261201.md"),
+    ("产品开发/S5/v130_去C2轻量架构与未见测试集72例考卷B盲评报告_20261129.md", "reports/v130_去C2轻量架构与未见测试集72例考卷B盲评报告_20261129.md"),
+    ("产品开发/S5/v130_全新未见48例三轨四臂硬审计总表.md", "reports/v130_全新未见48例三轨四臂硬审计总表.md"),
 ]
 
-STRICT_HYGIENE_SUBTREES = ("packages/s5_kit", "reports")
+STRICT_HYGIENE_SUBTREES = ("packages/s5_kit", "packages/stage4_kit", "reports", "README.md")
+DOC_PATH_HYGIENE_SUBTREES = ("reports", "README.md")
 
 SKIP_DIRS = {"__pycache__", ".pytest_cache", ".git", ".ipynb_checkpoints"}
 SKIP_SUFFIXES = {".pyc", ".pyo"}
@@ -98,6 +118,39 @@ def copy_tree_clean(src: Path, dst: Path) -> int:
     return copied
 
 
+def sync_s5_kit_clean(src: Path, dst: Path) -> int:
+    if not src.is_dir():
+        raise FileNotFoundError(f"Missing s5_kit source directory: {src}")
+    manifest = src / "MANIFEST.sha256"
+    if not manifest.is_file():
+        raise FileNotFoundError(f"Missing s5_kit MANIFEST.sha256: {manifest}")
+    manifest_files = [
+        re.split(r"\s+\*?", ln.strip(), maxsplit=1)[1]
+        for ln in manifest.read_text(encoding="utf-8").splitlines()
+        if ln.strip()
+    ]
+    keep = ["MANIFEST.sha256"] + sorted(set(manifest_files) | set(S5_KIT_V14_ACTIVE_FILES))
+    if dst.exists():
+        shutil.rmtree(dst, onerror=_remove_readonly)
+    dst.mkdir(parents=True, exist_ok=True)
+    copied = 0
+    for fn in keep:
+        sfile = src / fn
+        if not sfile.is_file():
+            raise FileNotFoundError(f"Missing s5_kit file: {sfile}")
+        dfile = dst / fn
+        shutil.copy2(sfile, dfile)
+        os.chmod(dfile, stat.S_IWRITE | stat.S_IREAD)
+        copied += 1
+    # Sanitize local workstation username token in the repo copy only.
+    quad_copy = dst / "v14_quad_blind_pack_and_score.py"
+    q_txt = quad_copy.read_text(encoding="utf-8")
+    q_txt_clean = q_txt.replace(', "91548"', "")
+    if q_txt_clean != q_txt:
+        quad_copy.write_text(q_txt_clean, encoding="utf-8")
+    return copied
+
+
 def copy_public_texts(src: Path, dst: Path) -> int:
     if not src.is_dir():
         raise FileNotFoundError(f"Missing public source directory: {src}")
@@ -114,7 +167,26 @@ def copy_public_texts(src: Path, dst: Path) -> int:
     return copied
 
 
+def sanitize_public_markdown(txt: str) -> str:
+    txt = re.sub(
+        r"\[([^\]]+)\]\(file:///[^\)]+\)",
+        lambda m: m.group(1) if "`" in m.group(1) else f"`{m.group(1)}`",
+        txt,
+    )
+    txt = re.sub(r"[Cc]:[/\\]+Users[/\\]+91548[^\s\)\]`\"',，。；;]*", "<local-scratch-path>", txt)
+    txt = re.sub(r"[Dd]:[/\\]+Panyto[^\s\)\]`\"',，。；;]*", "<local-workspace-path>", txt)
+    txt = txt.replace("91548", "<user>")
+    txt = re.sub(r"[A-Za-z0-9._-]*csu\.edu\.cn", "<campus-api-host>", txt, flags=re.I)
+    txt = txt.replace("\u00b7", "-")
+    txt = txt.replace("揭盲", "拆封").replace("脱盲", "拆封").replace("认识论", "时序可知性")
+    return txt
+
+
 def copy_allowlisted_reports(ws: Path) -> int:
+    reports_root = REPO_ROOT / "reports"
+    if reports_root.exists():
+        shutil.rmtree(reports_root, onerror=_remove_readonly)
+    reports_root.mkdir(parents=True, exist_ok=True)
     copied = 0
     for src_rel, dst_rel in PUBLIC_REPORT_ALLOWLIST:
         src = ws / src_rel
@@ -122,7 +194,8 @@ def copy_allowlisted_reports(ws: Path) -> int:
             raise FileNotFoundError(f"Missing allowlisted public report: {src}")
         dst = REPO_ROOT / dst_rel
         dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dst)
+        sanitized = sanitize_public_markdown(src.read_text(encoding="utf-8"))
+        dst.write_text(sanitized, encoding="utf-8")
         os.chmod(dst, stat.S_IWRITE | stat.S_IREAD)
         copied += 1
     return copied
@@ -178,10 +251,15 @@ def run_public_safety_gate() -> int:
                 m = pat.search(txt)
                 if m:
                     raise AssertionError(f"Forbidden text ({label}) in {rel}: {m.group(0)}")
-            if any(rel.as_posix().startswith(sub + "/") or rel.as_posix() == sub for sub in STRICT_HYGIENE_SUBTREES):
-                for raw_pat, lbl in [("\u00b7", "middle_dot"), ("\u8131\u76f2", "forbidden_tuomang"), ("\u8ba4\u8bc6\u8bba", "forbidden_epistemic"), ("91548", "local_user_id")]:
+            rel_posix = rel.as_posix()
+            if any(rel_posix.startswith(sub + "/") or rel_posix == sub for sub in STRICT_HYGIENE_SUBTREES):
+                for raw_pat, lbl in [("\u00b7", "middle_dot"), ("\u8131\u76f2", "forbidden_tuomang"), ("\u63ed\u76f2", "forbidden_jiemang"), ("\u8ba4\u8bc6\u8bba", "forbidden_epistemic"), ("91548", "local_user_id")]:
                     if raw_pat in txt:
                         raise AssertionError(f"Strict hygiene violation ({lbl}) in {rel}")
+            if any(rel_posix.startswith(sub + "/") or rel_posix == sub for sub in DOC_PATH_HYGIENE_SUBTREES):
+                for raw_pat, lbl in [("file:///", "local_file_uri"), ("C:\\Users\\", "local_windows_user_path"), ("C:/Users/", "local_windows_user_path"), ("csu.edu.cn", "campus_host")]:
+                    if raw_pat in txt:
+                        raise AssertionError(f"Doc path hygiene violation ({lbl}) in {rel}")
     return total_files
 
 
@@ -198,6 +276,9 @@ def main():
             n = copy_tree_clean(ws / src_rel, REPO_ROOT / dst_rel)
             total_pkg += n
             print(f"Synced package {dst_rel}: {n} files")
+        n_s5 = sync_s5_kit_clean(ws / S5_KIT_SRC, REPO_ROOT / S5_KIT_DST)
+        total_pkg += n_s5
+        print(f"Synced package {S5_KIT_DST}: {n_s5} files")
         total_pub = 0
         for src_rel, dst_rel in PUBLIC_SOURCE_SUBDIRS:
             n = copy_public_texts(ws / src_rel, REPO_ROOT / dst_rel)
