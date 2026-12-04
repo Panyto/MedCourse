@@ -114,7 +114,7 @@ def main():
     ap.add_argument("--replay-jsonl", default="")
     ap.add_argument("--aux-state-jsonl", default="")
     ap.add_argument("--aux-weight", type=float, default=0.25)
-    ap.add_argument("--model", default="/groups/g7900021/home/panyto/models/qwen3-8b")
+    ap.add_argument("--model", default="Qwen/Qwen3-8B")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--epochs", type=int, default=3)

@@ -1,5 +1,6 @@
 """Adversarial unit-test suite for Stage 4 kit (verifies all 6 Astra counterexamples + B1 + SFT schema + token-weighted loss)."""
 import json
+import os
 import sys
 import unittest
 from datetime import datetime, timedelta
@@ -225,17 +226,10 @@ class TestStage4Kit(unittest.TestCase):
         self.assertIn("sibling_still_open", phases)
 
     def test_07_build_sft_corpus_real_dev48_surgery_hold_pending_and_leak_audit(self):
-        dirs = [
-            Path(r"d:\Panyto\Project\关卡测试归档\产品开发\S5\v1412_stage3_main48_thinA24_official_hybrid_20261201"),
-            Path(r"d:\Panyto\Project\关卡测试归档\产品开发\S5\v1412_stage3_main48_routeb24_official_hybrid_20261201"),
-        ]
-        if not dirs[0].exists():
-            dirs = [
-                Path("/home/weify/pyt/stage4/data/dev48_synth/thinA24"),
-                Path("/home/weify/pyt/stage4/data/dev48_synth/routeb24"),
-            ]
-        if not dirs[0].exists():
-            self.skipTest("Dev-48 dir not present")
+        env_dirs = os.environ.get("MEDCOURSE_DEV48_DIRS", "").strip()
+        dirs = [Path(p) for p in env_dirs.split(os.pathsep) if p.strip()] if env_dirs else []
+        if not dirs or not all(d.exists() for d in dirs):
+            self.skipTest("Optional Dev-48 dir not configured via MEDCOURSE_DEV48_DIRS")
         surg_covered = 0
         hold_cnt, resume_cnt = 0, 0
         for d in dirs:

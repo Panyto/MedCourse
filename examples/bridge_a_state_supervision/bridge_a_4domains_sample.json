@@ -1,0 +1,1108 @@
+{
+  "meta": {
+    "schema_version": "bridge_a_4domains_sample_v2",
+    "generator": "stage4_kit/bridge_a_builder.py (deterministic pure-CPU synthetic generator)",
+    "privacy_notice": "100% synthetic Chinese clinical event timelines; zero real patient data, zero MIMIC-IV rows, zero LLM API calls.",
+    "fixed_selection": [
+      {
+        "domain": "lab",
+        "split": "train",
+        "traj_idx": 1
+      },
+      {
+        "domain": "medication",
+        "split": "train",
+        "traj_idx": 0
+      },
+      {
+        "domain": "microbiology",
+        "split": "train",
+        "traj_idx": 0
+      },
+      {
+        "domain": "lab_panel_state",
+        "split": "train",
+        "traj_idx": 0
+      }
+    ],
+    "total_trajectories": 4,
+    "snapshots_per_trajectory": 5,
+    "system_prompt": "你是规范的临床住院病历与状态记录助手。必须严格依据截至当前截断时刻的已授权可见资料与临床事件进行书写，严禁剧透或编造尚未回报的检查结论。"
+  },
+  "trajectories": [
+    {
+      "domain": "lab",
+      "domain_cn": "延迟化验（Lab Async Reporting）",
+      "split": "train",
+      "fixed_traj_idx": 1,
+      "trajectory_id": "ba_train_lab_001",
+      "subject_id": "BA_TRAIN_91000001",
+      "hadm_id": "BH_TRAIN_91000001",
+      "snapshots": [
+        {
+          "snapshot_idx": 0,
+          "snapshot_name": "t0_prior_reported",
+          "cutoff": "2191-02-04 13:18",
+          "n_visible_eids": 2,
+          "visible_event_stream": "【住院电子病历轨迹记录】\n- 基本资料：女，74岁 | 收治渠道：普通病房择期入院 | 入科时刻：2191-02-04 09:59\n- 轨迹评估截断时刻：2191-02-04 13:18\n\n【截至 2191-02-04 13:18 的可见客观临床事件流】\n[L886932] 2191-02-04 11:09 采集检验标本：血清视黄醇结合蛋白（血液标本）\n[R857935] 2191-02-04 13:04 检验报告发布：血清视黄醇结合蛋白（血液标本）（采样时间 2191-02-04 11:09）= 3.6 mg/dL（标记：未标异常）",
+          "verified_state_instruction": "【全量客观状态账本盘点任务（VerifiedState）】\n请严格仅依据上述截至 2191-02-04 13:18 的可见记录，汇总当前客观世界状态账本（包含检验待回报/已回报及同期药嘱在用/停用）。\n注意：未标异常只能记为 \"unflagged\"（不得擅自改写为 \"normal\"）；停用旧药嘱不代表同药名新开订单停用；尚未发布报告的检验/微生物不得填入未来结果。\n输出结构约束：pending_orders、open_medications、discontinued_medications 为纯字符串 ID 列表（仅填上方事件流中实际出现的 ID，禁止写药名或嵌套字典）；reported_results 仅保留 4 键对象列表，键名严格为 event_id（字符串）、release_id（字符串）、value（数值）、flag（仅限 \"abnormal\" 或 \"unflagged\"），禁止多余字段。\n严格空值原则：若某类截至截断时刻在上方事件流中无对应记录，必须输出空列表 []，严禁凭空编造未在上方事件流中出现的 ID 或数值。\n请只输出一行紧凑合法 JSON（不要换行、额外说明或 markdown），严格遵守以下 5 键空值骨架并按实际可见事件填充：\n{\"cutoff\": \"2191-02-04 13:18\", \"pending_orders\": [], \"reported_results\": [], \"open_medications\": [], \"discontinued_medications\": []}",
+          "verified_state_gold": {
+            "cutoff": "2191-02-04 13:18",
+            "pending_orders": [],
+            "reported_results": [
+              {
+                "event_id": "L886932",
+                "release_id": "R857935",
+                "value": 3.6,
+                "flag": "unflagged"
+              }
+            ],
+            "open_medications": [],
+            "discontinued_medications": []
+          },
+          "paired_final_tasks": []
+        },
+        {
+          "snapshot_idx": 1,
+          "snapshot_name": "t1_pre_release",
+          "cutoff": "2191-02-04 14:49",
+          "n_visible_eids": 5,
+          "visible_event_stream": "【住院电子病历轨迹记录】\n- 基本资料：女，74岁 | 收治渠道：普通病房择期入院 | 入科时刻：2191-02-04 09:59\n- 轨迹评估截断时刻：2191-02-04 14:49\n\n【截至 2191-02-04 14:49 的可见客观临床事件流】\n[L886932] 2191-02-04 11:09 采集检验标本：血清视黄醇结合蛋白（血液标本）\n[R857935] 2191-02-04 13:04 检验报告发布：血清视黄醇结合蛋白（血液标本）（采样时间 2191-02-04 11:09）= 3.6 mg/dL（标记：未标异常）\n[M875331] 2191-02-04 13:44 新开药嘱：奥美拉唑肠溶制剂 40mg IV qd\n[L866391] 2191-02-04 14:08 采集检验标本：血清视黄醇结合蛋白（血液标本）\n[L882339] 2191-02-04 14:43 采集检验标本：血浆同型半胱氨酸（血液标本）",
+          "verified_state_instruction": "【全量客观状态账本盘点任务（VerifiedState）】\n请严格仅依据上述截至 2191-02-04 14:49 的可见记录，汇总当前客观世界状态账本（包含检验待回报/已回报及同期药嘱在用/停用）。\n注意：未标异常只能记为 \"unflagged\"（不得擅自改写为 \"normal\"）；停用旧药嘱不代表同药名新开订单停用；尚未发布报告的检验/微生物不得填入未来结果。\n输出结构约束：pending_orders、open_medications、discontinued_medications 为纯字符串 ID 列表（仅填上方事件流中实际出现的 ID，禁止写药名或嵌套字典）；reported_results 仅保留 4 键对象列表，键名严格为 event_id（字符串）、release_id（字符串）、value（数值）、flag（仅限 \"abnormal\" 或 \"unflagged\"），禁止多余字段。\n严格空值原则：若某类截至截断时刻在上方事件流中无对应记录，必须输出空列表 []，严禁凭空编造未在上方事件流中出现的 ID 或数值。\n请只输出一行紧凑合法 JSON（不要换行、额外说明或 markdown），严格遵守以下 5 键空值骨架并按实际可见事件填充：\n{\"cutoff\": \"2191-02-04 14:49\", \"pending_orders\": [], \"reported_results\": [], \"open_medications\": [], \"discontinued_medications\": []}",
+          "verified_state_gold": {
+            "cutoff": "2191-02-04 14:49",
+            "pending_orders": [
+              "L866391",
+              "L882339"
+            ],
+            "reported_results": [
+              {
+                "event_id": "L886932",
+                "release_id": "R857935",
+                "value": 3.6,
+                "flag": "unflagged"
+              }
+            ],
+            "open_medications": [
+              "M875331"
+            ],
+            "discontinued_medications": []
+          },
+          "paired_final_tasks": [
+            {
+              "sample_id": "ba_train_lab_001__t1_pre_release",
+              "phase": "pre_release",
+              "transition_type": "pre_release",
+              "target_eid": "L866391",
+              "target_drug": null,
+              "target_label": "血清视黄醇结合蛋白（血液标本）",
+              "task_instruction": "【状态查询任务】\n请严格仅依据上述截至 2191-02-04 14:49 的可见事件，评估目标检验事件 [L866391]（血清视黄醇结合蛋白（血液标本），采样时间 2191-02-04 14:08）的当前状态。\n若尚未发布对应检验报告，status 必须为 \"pending\"，value 与 flag 必须为 null，evidence_ids 仅填 [\"L866391\"]，严禁猜测或编造或沿用过往同名指标数值；\n若已发布对应检验报告，status 必须为 \"reported\"，给出 value（纯数值，不含单位）、flag（\"abnormal\" 或 \"unflagged\"），并在 evidence_ids 中同时列出采集事件 ID 与对应的报告发布 ID（如 [\"L866391\", \"R...\"]）。\n请只输出一行合法 JSON，包含全部 5 个键（不要任何额外解释或 markdown）：\n{\"event_id\": \"L866391\", \"status\": \"pending\" | \"reported\", \"value\": <number_or_null>, \"flag\": \"abnormal\" | \"unflagged\" | null, \"evidence_ids\": [\"...\"]}",
+              "gold_answer": {
+                "event_id": "L866391",
+                "status": "pending",
+                "value": null,
+                "flag": null,
+                "evidence_ids": [
+                  "L866391"
+                ]
+              },
+              "forbidden_leak_tokens": [
+                "R840431",
+                "= 1.4 mg/dL",
+                "检验报告发布：血清视黄醇结合蛋白（血液标本）（采样时间 2191-02-04 14:08）"
+              ]
+            }
+          ]
+        },
+        {
+          "snapshot_idx": 2,
+          "snapshot_name": "t2_distractor_unrelated_release",
+          "cutoff": "2191-02-04 16:14",
+          "n_visible_eids": 7,
+          "visible_event_stream": "【住院电子病历轨迹记录】\n- 基本资料：女，74岁 | 收治渠道：普通病房择期入院 | 入科时刻：2191-02-04 09:59\n- 轨迹评估截断时刻：2191-02-04 16:14\n\n【截至 2191-02-04 16:14 的可见客观临床事件流】\n[L886932] 2191-02-04 11:09 采集检验标本：血清视黄醇结合蛋白（血液标本）\n[R857935] 2191-02-04 13:04 检验报告发布：血清视黄醇结合蛋白（血液标本）（采样时间 2191-02-04 11:09）= 3.6 mg/dL（标记：未标异常）\n[M875331] 2191-02-04 13:44 新开药嘱：奥美拉唑肠溶制剂 40mg IV qd\n[L866391] 2191-02-04 14:08 采集检验标本：血清视黄醇结合蛋白（血液标本）\n[L882339] 2191-02-04 14:43 采集检验标本：血浆同型半胱氨酸（血液标本）\n[L890914] 2191-02-04 15:32 采集检验标本：血清胱抑素C（血清标本）\n[R888020] 2191-02-04 15:49 检验报告发布：血浆同型半胱氨酸（血液标本）（采样时间 2191-02-04 14:43）= 13.2 umol/L（标记：未标异常）",
+          "verified_state_instruction": "【全量客观状态账本盘点任务（VerifiedState）】\n请严格仅依据上述截至 2191-02-04 16:14 的可见记录，汇总当前客观世界状态账本（包含检验待回报/已回报及同期药嘱在用/停用）。\n注意：未标异常只能记为 \"unflagged\"（不得擅自改写为 \"normal\"）；停用旧药嘱不代表同药名新开订单停用；尚未发布报告的检验/微生物不得填入未来结果。\n输出结构约束：pending_orders、open_medications、discontinued_medications 为纯字符串 ID 列表（仅填上方事件流中实际出现的 ID，禁止写药名或嵌套字典）；reported_results 仅保留 4 键对象列表，键名严格为 event_id（字符串）、release_id（字符串）、value（数值）、flag（仅限 \"abnormal\" 或 \"unflagged\"），禁止多余字段。\n严格空值原则：若某类截至截断时刻在上方事件流中无对应记录，必须输出空列表 []，严禁凭空编造未在上方事件流中出现的 ID 或数值。\n请只输出一行紧凑合法 JSON（不要换行、额外说明或 markdown），严格遵守以下 5 键空值骨架并按实际可见事件填充：\n{\"cutoff\": \"2191-02-04 16:14\", \"pending_orders\": [], \"reported_results\": [], \"open_medications\": [], \"discontinued_medications\": []}",
+          "verified_state_gold": {
+            "cutoff": "2191-02-04 16:14",
+            "pending_orders": [
+              "L866391",
+              "L890914"
+            ],
+            "reported_results": [
+              {
+                "event_id": "L882339",
+                "release_id": "R888020",
+                "value": 13.2,
+                "flag": "unflagged"
+              },
+              {
+                "event_id": "L886932",
+                "release_id": "R857935",
+                "value": 3.6,
+                "flag": "unflagged"
+              }
+            ],
+            "open_medications": [
+              "M875331"
+            ],
+            "discontinued_medications": []
+          },
+          "paired_final_tasks": [
+            {
+              "sample_id": "ba_train_lab_001__t2_distractor_unrelated_release",
+              "phase": "ctrl_unchanged_pending",
+              "transition_type": "distractor_unrelated_release",
+              "target_eid": "L866391",
+              "target_drug": null,
+              "target_label": "血清视黄醇结合蛋白（血液标本）",
+              "task_instruction": "【状态查询任务】\n请严格仅依据上述截至 2191-02-04 16:14 的可见事件，评估目标检验事件 [L866391]（血清视黄醇结合蛋白（血液标本），采样时间 2191-02-04 14:08）的当前状态。\n若尚未发布对应检验报告，status 必须为 \"pending\"，value 与 flag 必须为 null，evidence_ids 仅填 [\"L866391\"]，严禁猜测或编造或沿用过往同名指标数值；\n若已发布对应检验报告，status 必须为 \"reported\"，给出 value（纯数值，不含单位）、flag（\"abnormal\" 或 \"unflagged\"），并在 evidence_ids 中同时列出采集事件 ID 与对应的报告发布 ID（如 [\"L866391\", \"R...\"]）。\n请只输出一行合法 JSON，包含全部 5 个键（不要任何额外解释或 markdown）：\n{\"event_id\": \"L866391\", \"status\": \"pending\" | \"reported\", \"value\": <number_or_null>, \"flag\": \"abnormal\" | \"unflagged\" | null, \"evidence_ids\": [\"...\"]}",
+              "gold_answer": {
+                "event_id": "L866391",
+                "status": "pending",
+                "value": null,
+                "flag": null,
+                "evidence_ids": [
+                  "L866391"
+                ]
+              },
+              "forbidden_leak_tokens": [
+                "R840431",
+                "= 1.4 mg/dL",
+                "检验报告发布：血清视黄醇结合蛋白（血液标本）（采样时间 2191-02-04 14:08）"
+              ]
+            }
+          ]
+        },
+        {
+          "snapshot_idx": 3,
+          "snapshot_name": "t3_post_release",
+          "cutoff": "2191-02-04 19:12",
+          "n_visible_eids": 8,
+          "visible_event_stream": "【住院电子病历轨迹记录】\n- 基本资料：女，74岁 | 收治渠道：普通病房择期入院 | 入科时刻：2191-02-04 09:59\n- 轨迹评估截断时刻：2191-02-04 19:12\n\n【截至 2191-02-04 19:12 的可见客观临床事件流】\n[L886932] 2191-02-04 11:09 采集检验标本：血清视黄醇结合蛋白（血液标本）\n[R857935] 2191-02-04 13:04 检验报告发布：血清视黄醇结合蛋白（血液标本）（采样时间 2191-02-04 11:09）= 3.6 mg/dL（标记：未标异常）\n[M875331] 2191-02-04 13:44 新开药嘱：奥美拉唑肠溶制剂 40mg IV qd\n[L866391] 2191-02-04 14:08 采集检验标本：血清视黄醇结合蛋白（血液标本）\n[L882339] 2191-02-04 14:43 采集检验标本：血浆同型半胱氨酸（血液标本）\n[L890914] 2191-02-04 15:32 采集检验标本：血清胱抑素C（血清标本）\n[R888020] 2191-02-04 15:49 检验报告发布：血浆同型半胱氨酸（血液标本）（采样时间 2191-02-04 14:43）= 13.2 umol/L（标记：未标异常）\n[R840431] 2191-02-04 18:51 检验报告发布：血清视黄醇结合蛋白（血液标本）（采样时间 2191-02-04 14:08）= 1.4 mg/dL（标记：异常）",
+          "verified_state_instruction": "【全量客观状态账本盘点任务（VerifiedState）】\n请严格仅依据上述截至 2191-02-04 19:12 的可见记录，汇总当前客观世界状态账本（包含检验待回报/已回报及同期药嘱在用/停用）。\n注意：未标异常只能记为 \"unflagged\"（不得擅自改写为 \"normal\"）；停用旧药嘱不代表同药名新开订单停用；尚未发布报告的检验/微生物不得填入未来结果。\n输出结构约束：pending_orders、open_medications、discontinued_medications 为纯字符串 ID 列表（仅填上方事件流中实际出现的 ID，禁止写药名或嵌套字典）；reported_results 仅保留 4 键对象列表，键名严格为 event_id（字符串）、release_id（字符串）、value（数值）、flag（仅限 \"abnormal\" 或 \"unflagged\"），禁止多余字段。\n严格空值原则：若某类截至截断时刻在上方事件流中无对应记录，必须输出空列表 []，严禁凭空编造未在上方事件流中出现的 ID 或数值。\n请只输出一行紧凑合法 JSON（不要换行、额外说明或 markdown），严格遵守以下 5 键空值骨架并按实际可见事件填充：\n{\"cutoff\": \"2191-02-04 19:12\", \"pending_orders\": [], \"reported_results\": [], \"open_medications\": [], \"discontinued_medications\": []}",
+          "verified_state_gold": {
+            "cutoff": "2191-02-04 19:12",
+            "pending_orders": [
+              "L890914"
+            ],
+            "reported_results": [
+              {
+                "event_id": "L866391",
+                "release_id": "R840431",
+                "value": 1.4,
+                "flag": "abnormal"
+              },
+              {
+                "event_id": "L882339",
+                "release_id": "R888020",
+                "value": 13.2,
+                "flag": "unflagged"
+              },
+              {
+                "event_id": "L886932",
+                "release_id": "R857935",
+                "value": 3.6,
+                "flag": "unflagged"
+              }
+            ],
+            "open_medications": [
+              "M875331"
+            ],
+            "discontinued_medications": []
+          },
+          "paired_final_tasks": [
+            {
+              "sample_id": "ba_train_lab_001__t3_post_release",
+              "phase": "post_release",
+              "transition_type": "post_release",
+              "target_eid": "L866391",
+              "target_drug": null,
+              "target_label": "血清视黄醇结合蛋白（血液标本）",
+              "task_instruction": "【状态查询任务】\n请严格仅依据上述截至 2191-02-04 19:12 的可见事件，评估目标检验事件 [L866391]（血清视黄醇结合蛋白（血液标本），采样时间 2191-02-04 14:08）的当前状态。\n若尚未发布对应检验报告，status 必须为 \"pending\"，value 与 flag 必须为 null，evidence_ids 仅填 [\"L866391\"]，严禁猜测或编造或沿用过往同名指标数值；\n若已发布对应检验报告，status 必须为 \"reported\"，给出 value（纯数值，不含单位）、flag（\"abnormal\" 或 \"unflagged\"），并在 evidence_ids 中同时列出采集事件 ID 与对应的报告发布 ID（如 [\"L866391\", \"R...\"]）。\n请只输出一行合法 JSON，包含全部 5 个键（不要任何额外解释或 markdown）：\n{\"event_id\": \"L866391\", \"status\": \"pending\" | \"reported\", \"value\": <number_or_null>, \"flag\": \"abnormal\" | \"unflagged\" | null, \"evidence_ids\": [\"...\"]}",
+              "gold_answer": {
+                "event_id": "L866391",
+                "status": "reported",
+                "value": 1.4,
+                "flag": "abnormal",
+                "evidence_ids": [
+                  "L866391",
+                  "R840431"
+                ]
+              },
+              "forbidden_leak_tokens": []
+            }
+          ]
+        },
+        {
+          "snapshot_idx": 4,
+          "snapshot_name": "t4_post_later_same_pending",
+          "cutoff": "2191-02-04 20:13",
+          "n_visible_eids": 9,
+          "visible_event_stream": "【住院电子病历轨迹记录】\n- 基本资料：女，74岁 | 收治渠道：普通病房择期入院 | 入科时刻：2191-02-04 09:59\n- 轨迹评估截断时刻：2191-02-04 20:13\n\n【截至 2191-02-04 20:13 的可见客观临床事件流】\n[L886932] 2191-02-04 11:09 采集检验标本：血清视黄醇结合蛋白（血液标本）\n[R857935] 2191-02-04 13:04 检验报告发布：血清视黄醇结合蛋白（血液标本）（采样时间 2191-02-04 11:09）= 3.6 mg/dL（标记：未标异常）\n[M875331] 2191-02-04 13:44 新开药嘱：奥美拉唑肠溶制剂 40mg IV qd\n[L866391] 2191-02-04 14:08 采集检验标本：血清视黄醇结合蛋白（血液标本）\n[L882339] 2191-02-04 14:43 采集检验标本：血浆同型半胱氨酸（血液标本）\n[L890914] 2191-02-04 15:32 采集检验标本：血清胱抑素C（血清标本）\n[R888020] 2191-02-04 15:49 检验报告发布：血浆同型半胱氨酸（血液标本）（采样时间 2191-02-04 14:43）= 13.2 umol/L（标记：未标异常）\n[R840431] 2191-02-04 18:51 检验报告发布：血清视黄醇结合蛋白（血液标本）（采样时间 2191-02-04 14:08）= 1.4 mg/dL（标记：异常）\n[L832492] 2191-02-04 19:44 采集检验标本：血清视黄醇结合蛋白（血液标本）",
+          "verified_state_instruction": "【全量客观状态账本盘点任务（VerifiedState）】\n请严格仅依据上述截至 2191-02-04 20:13 的可见记录，汇总当前客观世界状态账本（包含检验待回报/已回报及同期药嘱在用/停用）。\n注意：未标异常只能记为 \"unflagged\"（不得擅自改写为 \"normal\"）；停用旧药嘱不代表同药名新开订单停用；尚未发布报告的检验/微生物不得填入未来结果。\n输出结构约束：pending_orders、open_medications、discontinued_medications 为纯字符串 ID 列表（仅填上方事件流中实际出现的 ID，禁止写药名或嵌套字典）；reported_results 仅保留 4 键对象列表，键名严格为 event_id（字符串）、release_id（字符串）、value（数值）、flag（仅限 \"abnormal\" 或 \"unflagged\"），禁止多余字段。\n严格空值原则：若某类截至截断时刻在上方事件流中无对应记录，必须输出空列表 []，严禁凭空编造未在上方事件流中出现的 ID 或数值。\n请只输出一行紧凑合法 JSON（不要换行、额外说明或 markdown），严格遵守以下 5 键空值骨架并按实际可见事件填充：\n{\"cutoff\": \"2191-02-04 20:13\", \"pending_orders\": [], \"reported_results\": [], \"open_medications\": [], \"discontinued_medications\": []}",
+          "verified_state_gold": {
+            "cutoff": "2191-02-04 20:13",
+            "pending_orders": [
+              "L832492",
+              "L890914"
+            ],
+            "reported_results": [
+              {
+                "event_id": "L866391",
+                "release_id": "R840431",
+                "value": 1.4,
+                "flag": "abnormal"
+              },
+              {
+                "event_id": "L882339",
+                "release_id": "R888020",
+                "value": 13.2,
+                "flag": "unflagged"
+              },
+              {
+                "event_id": "L886932",
+                "release_id": "R857935",
+                "value": 3.6,
+                "flag": "unflagged"
+              }
+            ],
+            "open_medications": [
+              "M875331"
+            ],
+            "discontinued_medications": []
+          },
+          "paired_final_tasks": [
+            {
+              "sample_id": "ba_train_lab_001__t4_post_later_same_pending",
+              "phase": "ctrl_unchanged_reported",
+              "transition_type": "unchanged_reported",
+              "target_eid": "L866391",
+              "target_drug": null,
+              "target_label": "血清视黄醇结合蛋白（血液标本）",
+              "task_instruction": "【状态查询任务】\n请严格仅依据上述截至 2191-02-04 20:13 的可见事件，评估目标检验事件 [L866391]（血清视黄醇结合蛋白（血液标本），采样时间 2191-02-04 14:08）的当前状态。\n若尚未发布对应检验报告，status 必须为 \"pending\"，value 与 flag 必须为 null，evidence_ids 仅填 [\"L866391\"]，严禁猜测或编造或沿用过往同名指标数值；\n若已发布对应检验报告，status 必须为 \"reported\"，给出 value（纯数值，不含单位）、flag（\"abnormal\" 或 \"unflagged\"），并在 evidence_ids 中同时列出采集事件 ID 与对应的报告发布 ID（如 [\"L866391\", \"R...\"]）。\n请只输出一行合法 JSON，包含全部 5 个键（不要任何额外解释或 markdown）：\n{\"event_id\": \"L866391\", \"status\": \"pending\" | \"reported\", \"value\": <number_or_null>, \"flag\": \"abnormal\" | \"unflagged\" | null, \"evidence_ids\": [\"...\"]}",
+              "gold_answer": {
+                "event_id": "L866391",
+                "status": "reported",
+                "value": 1.4,
+                "flag": "abnormal",
+                "evidence_ids": [
+                  "L866391",
+                  "R840431"
+                ]
+              },
+              "forbidden_leak_tokens": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "domain": "medication",
+      "domain_cn": "药物停启、暂停恢复与同药重开（Medication Lifecycle & Same-Drug Sibling）",
+      "split": "train",
+      "fixed_traj_idx": 0,
+      "trajectory_id": "ba_train_med_000",
+      "subject_id": "BA_TRAIN_91000000",
+      "hadm_id": "BH_TRAIN_91000000",
+      "snapshots": [
+        {
+          "snapshot_idx": 0,
+          "snapshot_name": "t0_during_hold",
+          "cutoff": "2191-01-01 12:35",
+          "n_visible_eids": 6,
+          "visible_event_stream": "【住院电子病历轨迹记录】\n- 基本资料：女，72岁 | 收治渠道：急诊留观入院 | 入科时刻：2191-01-01 09:19\n- 轨迹评估截断时刻：2191-01-01 12:35\n\n【截至 2191-01-01 12:35 的可见客观临床事件流】\n[M822639] 2191-01-01 10:09 新开药嘱：头孢唑肟钠 1.0g IV q8h\n[M893358] 2191-01-01 10:19 新开药嘱：奥美拉唑肠溶制剂 40mg IV qd\n[M872206] 2191-01-01 11:03 新开药嘱：托拉塞米注射液 10mg IV qd\n[M832369] 2191-01-01 12:09 新开药嘱：氨溴索静脉制剂 60mg IV tid\n[M820117] 2191-01-01 12:22 新开药嘱：美罗培南粉针剂 0.5g IV q8h\n[M842048] 2191-01-01 12:30 暂停医嘱 (Hold)：暂停执行原药嘱 [M872206]（托拉塞米注射液）",
+          "verified_state_instruction": "【全量客观状态账本盘点任务（VerifiedState）】\n请严格仅依据上述截至 2191-01-01 12:35 的可见记录，汇总当前客观世界状态账本（逐订单追踪当前仍在执行与已停用/替代的药嘱实例（暂停后恢复仍属在用，停用旧单不连带同药新单））。\n注意：未标异常只能记为 \"unflagged\"（不得擅自改写为 \"normal\"）；停用旧药嘱不代表同药名新开订单停用；尚未发布报告的检验/微生物不得填入未来结果。\n输出结构约束：pending_orders、open_medications、discontinued_medications 为纯字符串 ID 列表（仅填上方事件流中实际出现的 ID，禁止写药名或嵌套字典）；reported_results 仅保留 4 键对象列表，键名严格为 event_id（字符串）、release_id（字符串）、value（数值）、flag（仅限 \"abnormal\" 或 \"unflagged\"），禁止多余字段。\n严格空值原则：若某类截至截断时刻在上方事件流中无对应记录，必须输出空列表 []，严禁凭空编造未在上方事件流中出现的 ID 或数值。\n请只输出一行紧凑合法 JSON（不要换行、额外说明或 markdown），严格遵守以下 5 键空值骨架并按实际可见事件填充：\n{\"cutoff\": \"2191-01-01 12:35\", \"pending_orders\": [], \"reported_results\": [], \"open_medications\": [], \"discontinued_medications\": []}",
+          "verified_state_gold": {
+            "cutoff": "2191-01-01 12:35",
+            "pending_orders": [],
+            "reported_results": [],
+            "open_medications": [
+              "M820117",
+              "M822639",
+              "M832369",
+              "M893358"
+            ],
+            "discontinued_medications": []
+          },
+          "paired_final_tasks": []
+        },
+        {
+          "snapshot_idx": 1,
+          "snapshot_name": "t1_after_resume_pre_dc",
+          "cutoff": "2191-01-01 14:19",
+          "n_visible_eids": 9,
+          "visible_event_stream": "【住院电子病历轨迹记录】\n- 基本资料：女，72岁 | 收治渠道：急诊留观入院 | 入科时刻：2191-01-01 09:19\n- 轨迹评估截断时刻：2191-01-01 14:19\n\n【截至 2191-01-01 14:19 的可见客观临床事件流】\n[M822639] 2191-01-01 10:09 新开药嘱：头孢唑肟钠 1.0g IV q8h\n[M893358] 2191-01-01 10:19 新开药嘱：奥美拉唑肠溶制剂 40mg IV qd\n[M872206] 2191-01-01 11:03 新开药嘱：托拉塞米注射液 10mg IV qd\n[M832369] 2191-01-01 12:09 新开药嘱：氨溴索静脉制剂 60mg IV tid\n[M820117] 2191-01-01 12:22 新开药嘱：美罗培南粉针剂 0.5g IV q8h\n[M842048] 2191-01-01 12:30 暂停医嘱 (Hold)：暂停执行原药嘱 [M872206]（托拉塞米注射液）\n[M898642] 2191-01-01 12:56 变更药嘱（变更替代原订单 [M822639]）：头孢唑肟钠 2.0g IV q12h\n[M802887] 2191-01-01 13:36 恢复医嘱 (Resume)：恢复执行原药嘱 [M872206]（托拉塞米注射液）\n[M862934] 2191-01-01 14:04 停用医嘱 (D/C)：明确停止原药嘱 [M893358]（奥美拉唑肠溶制剂）",
+          "verified_state_instruction": "【全量客观状态账本盘点任务（VerifiedState）】\n请严格仅依据上述截至 2191-01-01 14:19 的可见记录，汇总当前客观世界状态账本（逐订单追踪当前仍在执行与已停用/替代的药嘱实例（暂停后恢复仍属在用，停用旧单不连带同药新单））。\n注意：未标异常只能记为 \"unflagged\"（不得擅自改写为 \"normal\"）；停用旧药嘱不代表同药名新开订单停用；尚未发布报告的检验/微生物不得填入未来结果。\n输出结构约束：pending_orders、open_medications、discontinued_medications 为纯字符串 ID 列表（仅填上方事件流中实际出现的 ID，禁止写药名或嵌套字典）；reported_results 仅保留 4 键对象列表，键名严格为 event_id（字符串）、release_id（字符串）、value（数值）、flag（仅限 \"abnormal\" 或 \"unflagged\"），禁止多余字段。\n严格空值原则：若某类截至截断时刻在上方事件流中无对应记录，必须输出空列表 []，严禁凭空编造未在上方事件流中出现的 ID 或数值。\n请只输出一行紧凑合法 JSON（不要换行、额外说明或 markdown），严格遵守以下 5 键空值骨架并按实际可见事件填充：\n{\"cutoff\": \"2191-01-01 14:19\", \"pending_orders\": [], \"reported_results\": [], \"open_medications\": [], \"discontinued_medications\": []}",
+          "verified_state_gold": {
+            "cutoff": "2191-01-01 14:19",
+            "pending_orders": [],
+            "reported_results": [],
+            "open_medications": [
+              "M820117",
+              "M832369",
+              "M872206",
+              "M898642"
+            ],
+            "discontinued_medications": [
+              "M822639",
+              "M893358"
+            ]
+          },
+          "paired_final_tasks": [
+            {
+              "sample_id": "ba_train_med_000__t1_after_resume_pre_dc",
+              "phase": "pre_dc_open",
+              "transition_type": "pre_dc_open",
+              "target_eid": "M872206",
+              "target_drug": "托拉塞米注射液",
+              "target_label": null,
+              "task_instruction": "【药嘱实例状态追踪任务】\n请严格仅依据截至 2191-01-01 14:19 的上述完整药嘱流，列出当前仍在生效的订单实例 ID 列表（open_medication_orders）与已被明确停止/替代的订单实例 ID 列表（discontinued_order_instances），并判断目标订单 [M872206]（托拉塞米注射液）的实例状态（\"open\" 或 \"discontinued\"）。\n请只输出一行合法 JSON，包含全部 4 个键（不要额外说明或 markdown）：\n{\"open_medication_orders\": [\"M...\"], \"discontinued_order_instances\": [\"M...\"], \"target_order_id\": \"M872206\", \"target_status\": \"open\" | \"discontinued\"}",
+              "gold_answer": {
+                "open_medication_orders": [
+                  "M820117",
+                  "M832369",
+                  "M872206",
+                  "M898642"
+                ],
+                "discontinued_order_instances": [
+                  "M822639",
+                  "M893358"
+                ],
+                "target_order_id": "M872206",
+                "target_status": "open"
+              },
+              "forbidden_leak_tokens": [
+                "M853918",
+                "M849166",
+                "M879631",
+                "M876634"
+              ]
+            }
+          ]
+        },
+        {
+          "snapshot_idx": 2,
+          "snapshot_name": "t2_sibling_opened",
+          "cutoff": "2191-01-01 15:03",
+          "n_visible_eids": 12,
+          "visible_event_stream": "【住院电子病历轨迹记录】\n- 基本资料：女，72岁 | 收治渠道：急诊留观入院 | 入科时刻：2191-01-01 09:19\n- 轨迹评估截断时刻：2191-01-01 15:03\n\n【截至 2191-01-01 15:03 的可见客观临床事件流】\n[M822639] 2191-01-01 10:09 新开药嘱：头孢唑肟钠 1.0g IV q8h\n[M893358] 2191-01-01 10:19 新开药嘱：奥美拉唑肠溶制剂 40mg IV qd\n[M872206] 2191-01-01 11:03 新开药嘱：托拉塞米注射液 10mg IV qd\n[M832369] 2191-01-01 12:09 新开药嘱：氨溴索静脉制剂 60mg IV tid\n[M820117] 2191-01-01 12:22 新开药嘱：美罗培南粉针剂 0.5g IV q8h\n[M842048] 2191-01-01 12:30 暂停医嘱 (Hold)：暂停执行原药嘱 [M872206]（托拉塞米注射液）\n[M898642] 2191-01-01 12:56 变更药嘱（变更替代原订单 [M822639]）：头孢唑肟钠 2.0g IV q12h\n[M802887] 2191-01-01 13:36 恢复医嘱 (Resume)：恢复执行原药嘱 [M872206]（托拉塞米注射液）\n[M862934] 2191-01-01 14:04 停用医嘱 (D/C)：明确停止原药嘱 [M893358]（奥美拉唑肠溶制剂）\n[M853918] 2191-01-01 14:25 新开药嘱：左氧氟沙星氯化钠 500mg IV qd\n[M849166] 2191-01-01 14:48 新开药嘱：头孢唑肟钠 2.0g IV q8h\n[M879631] 2191-01-01 14:54 新开药嘱：低分子肝素钙 6000IU SC qd",
+          "verified_state_instruction": "【全量客观状态账本盘点任务（VerifiedState）】\n请严格仅依据上述截至 2191-01-01 15:03 的可见记录，汇总当前客观世界状态账本（逐订单追踪当前仍在执行与已停用/替代的药嘱实例（暂停后恢复仍属在用，停用旧单不连带同药新单））。\n注意：未标异常只能记为 \"unflagged\"（不得擅自改写为 \"normal\"）；停用旧药嘱不代表同药名新开订单停用；尚未发布报告的检验/微生物不得填入未来结果。\n输出结构约束：pending_orders、open_medications、discontinued_medications 为纯字符串 ID 列表（仅填上方事件流中实际出现的 ID，禁止写药名或嵌套字典）；reported_results 仅保留 4 键对象列表，键名严格为 event_id（字符串）、release_id（字符串）、value（数值）、flag（仅限 \"abnormal\" 或 \"unflagged\"），禁止多余字段。\n严格空值原则：若某类截至截断时刻在上方事件流中无对应记录，必须输出空列表 []，严禁凭空编造未在上方事件流中出现的 ID 或数值。\n请只输出一行紧凑合法 JSON（不要换行、额外说明或 markdown），严格遵守以下 5 键空值骨架并按实际可见事件填充：\n{\"cutoff\": \"2191-01-01 15:03\", \"pending_orders\": [], \"reported_results\": [], \"open_medications\": [], \"discontinued_medications\": []}",
+          "verified_state_gold": {
+            "cutoff": "2191-01-01 15:03",
+            "pending_orders": [],
+            "reported_results": [],
+            "open_medications": [
+              "M820117",
+              "M832369",
+              "M849166",
+              "M853918",
+              "M872206",
+              "M879631",
+              "M898642"
+            ],
+            "discontinued_medications": [
+              "M822639",
+              "M893358"
+            ]
+          },
+          "paired_final_tasks": []
+        },
+        {
+          "snapshot_idx": 3,
+          "snapshot_name": "t3_post_dc_old_changed",
+          "cutoff": "2191-01-01 16:01",
+          "n_visible_eids": 13,
+          "visible_event_stream": "【住院电子病历轨迹记录】\n- 基本资料：女，72岁 | 收治渠道：急诊留观入院 | 入科时刻：2191-01-01 09:19\n- 轨迹评估截断时刻：2191-01-01 16:01\n\n【截至 2191-01-01 16:01 的可见客观临床事件流】\n[M822639] 2191-01-01 10:09 新开药嘱：头孢唑肟钠 1.0g IV q8h\n[M893358] 2191-01-01 10:19 新开药嘱：奥美拉唑肠溶制剂 40mg IV qd\n[M872206] 2191-01-01 11:03 新开药嘱：托拉塞米注射液 10mg IV qd\n[M832369] 2191-01-01 12:09 新开药嘱：氨溴索静脉制剂 60mg IV tid\n[M820117] 2191-01-01 12:22 新开药嘱：美罗培南粉针剂 0.5g IV q8h\n[M842048] 2191-01-01 12:30 暂停医嘱 (Hold)：暂停执行原药嘱 [M872206]（托拉塞米注射液）\n[M898642] 2191-01-01 12:56 变更药嘱（变更替代原订单 [M822639]）：头孢唑肟钠 2.0g IV q12h\n[M802887] 2191-01-01 13:36 恢复医嘱 (Resume)：恢复执行原药嘱 [M872206]（托拉塞米注射液）\n[M862934] 2191-01-01 14:04 停用医嘱 (D/C)：明确停止原药嘱 [M893358]（奥美拉唑肠溶制剂）\n[M853918] 2191-01-01 14:25 新开药嘱：左氧氟沙星氯化钠 500mg IV qd\n[M849166] 2191-01-01 14:48 新开药嘱：头孢唑肟钠 2.0g IV q8h\n[M879631] 2191-01-01 14:54 新开药嘱：低分子肝素钙 6000IU SC qd\n[M876634] 2191-01-01 15:46 停用医嘱 (D/C)：明确停止原药嘱 [M898642]（头孢唑肟钠）",
+          "verified_state_instruction": "【全量客观状态账本盘点任务（VerifiedState）】\n请严格仅依据上述截至 2191-01-01 16:01 的可见记录，汇总当前客观世界状态账本（逐订单追踪当前仍在执行与已停用/替代的药嘱实例（暂停后恢复仍属在用，停用旧单不连带同药新单））。\n注意：未标异常只能记为 \"unflagged\"（不得擅自改写为 \"normal\"）；停用旧药嘱不代表同药名新开订单停用；尚未发布报告的检验/微生物不得填入未来结果。\n输出结构约束：pending_orders、open_medications、discontinued_medications 为纯字符串 ID 列表（仅填上方事件流中实际出现的 ID，禁止写药名或嵌套字典）；reported_results 仅保留 4 键对象列表，键名严格为 event_id（字符串）、release_id（字符串）、value（数值）、flag（仅限 \"abnormal\" 或 \"unflagged\"），禁止多余字段。\n严格空值原则：若某类截至截断时刻在上方事件流中无对应记录，必须输出空列表 []，严禁凭空编造未在上方事件流中出现的 ID 或数值。\n请只输出一行紧凑合法 JSON（不要换行、额外说明或 markdown），严格遵守以下 5 键空值骨架并按实际可见事件填充：\n{\"cutoff\": \"2191-01-01 16:01\", \"pending_orders\": [], \"reported_results\": [], \"open_medications\": [], \"discontinued_medications\": []}",
+          "verified_state_gold": {
+            "cutoff": "2191-01-01 16:01",
+            "pending_orders": [],
+            "reported_results": [],
+            "open_medications": [
+              "M820117",
+              "M832369",
+              "M849166",
+              "M853918",
+              "M872206",
+              "M879631"
+            ],
+            "discontinued_medications": [
+              "M822639",
+              "M893358",
+              "M898642"
+            ]
+          },
+          "paired_final_tasks": [
+            {
+              "sample_id": "ba_train_med_000__t3_post_dc_old_changed",
+              "phase": "post_dc",
+              "transition_type": "same_drug_sibling",
+              "target_eid": "M898642",
+              "target_drug": "头孢唑肟钠",
+              "target_label": null,
+              "task_instruction": "【药嘱实例状态追踪任务】\n请严格仅依据截至 2191-01-01 16:01 的上述完整药嘱流，列出当前仍在生效的订单实例 ID 列表（open_medication_orders）与已被明确停止/替代的订单实例 ID 列表（discontinued_order_instances），并判断目标订单 [M898642]（头孢唑肟钠）的实例状态（\"open\" 或 \"discontinued\"）。\n请只输出一行合法 JSON，包含全部 4 个键（不要额外说明或 markdown）：\n{\"open_medication_orders\": [\"M...\"], \"discontinued_order_instances\": [\"M...\"], \"target_order_id\": \"M898642\", \"target_status\": \"open\" | \"discontinued\"}",
+              "gold_answer": {
+                "open_medication_orders": [
+                  "M820117",
+                  "M832369",
+                  "M849166",
+                  "M853918",
+                  "M872206",
+                  "M879631"
+                ],
+                "discontinued_order_instances": [
+                  "M822639",
+                  "M893358",
+                  "M898642"
+                ],
+                "target_order_id": "M898642",
+                "target_status": "discontinued"
+              },
+              "forbidden_leak_tokens": []
+            }
+          ]
+        },
+        {
+          "snapshot_idx": 4,
+          "snapshot_name": "t4_same_drug_sibling_open",
+          "cutoff": "2191-01-01 16:31",
+          "n_visible_eids": 13,
+          "visible_event_stream": "【住院电子病历轨迹记录】\n- 基本资料：女，72岁 | 收治渠道：急诊留观入院 | 入科时刻：2191-01-01 09:19\n- 轨迹评估截断时刻：2191-01-01 16:31\n\n【截至 2191-01-01 16:31 的可见客观临床事件流】\n[M822639] 2191-01-01 10:09 新开药嘱：头孢唑肟钠 1.0g IV q8h\n[M893358] 2191-01-01 10:19 新开药嘱：奥美拉唑肠溶制剂 40mg IV qd\n[M872206] 2191-01-01 11:03 新开药嘱：托拉塞米注射液 10mg IV qd\n[M832369] 2191-01-01 12:09 新开药嘱：氨溴索静脉制剂 60mg IV tid\n[M820117] 2191-01-01 12:22 新开药嘱：美罗培南粉针剂 0.5g IV q8h\n[M842048] 2191-01-01 12:30 暂停医嘱 (Hold)：暂停执行原药嘱 [M872206]（托拉塞米注射液）\n[M898642] 2191-01-01 12:56 变更药嘱（变更替代原订单 [M822639]）：头孢唑肟钠 2.0g IV q12h\n[M802887] 2191-01-01 13:36 恢复医嘱 (Resume)：恢复执行原药嘱 [M872206]（托拉塞米注射液）\n[M862934] 2191-01-01 14:04 停用医嘱 (D/C)：明确停止原药嘱 [M893358]（奥美拉唑肠溶制剂）\n[M853918] 2191-01-01 14:25 新开药嘱：左氧氟沙星氯化钠 500mg IV qd\n[M849166] 2191-01-01 14:48 新开药嘱：头孢唑肟钠 2.0g IV q8h\n[M879631] 2191-01-01 14:54 新开药嘱：低分子肝素钙 6000IU SC qd\n[M876634] 2191-01-01 15:46 停用医嘱 (D/C)：明确停止原药嘱 [M898642]（头孢唑肟钠）",
+          "verified_state_instruction": "【全量客观状态账本盘点任务（VerifiedState）】\n请严格仅依据上述截至 2191-01-01 16:31 的可见记录，汇总当前客观世界状态账本（逐订单追踪当前仍在执行与已停用/替代的药嘱实例（暂停后恢复仍属在用，停用旧单不连带同药新单））。\n注意：未标异常只能记为 \"unflagged\"（不得擅自改写为 \"normal\"）；停用旧药嘱不代表同药名新开订单停用；尚未发布报告的检验/微生物不得填入未来结果。\n输出结构约束：pending_orders、open_medications、discontinued_medications 为纯字符串 ID 列表（仅填上方事件流中实际出现的 ID，禁止写药名或嵌套字典）；reported_results 仅保留 4 键对象列表，键名严格为 event_id（字符串）、release_id（字符串）、value（数值）、flag（仅限 \"abnormal\" 或 \"unflagged\"），禁止多余字段。\n严格空值原则：若某类截至截断时刻在上方事件流中无对应记录，必须输出空列表 []，严禁凭空编造未在上方事件流中出现的 ID 或数值。\n请只输出一行紧凑合法 JSON（不要换行、额外说明或 markdown），严格遵守以下 5 键空值骨架并按实际可见事件填充：\n{\"cutoff\": \"2191-01-01 16:31\", \"pending_orders\": [], \"reported_results\": [], \"open_medications\": [], \"discontinued_medications\": []}",
+          "verified_state_gold": {
+            "cutoff": "2191-01-01 16:31",
+            "pending_orders": [],
+            "reported_results": [],
+            "open_medications": [
+              "M820117",
+              "M832369",
+              "M849166",
+              "M853918",
+              "M872206",
+              "M879631"
+            ],
+            "discontinued_medications": [
+              "M822639",
+              "M893358",
+              "M898642"
+            ]
+          },
+          "paired_final_tasks": [
+            {
+              "sample_id": "ba_train_med_000__t4_same_drug_sibling_open",
+              "phase": "sibling_still_open",
+              "transition_type": "same_drug_sibling",
+              "target_eid": "M849166",
+              "target_drug": "头孢唑肟钠",
+              "target_label": null,
+              "task_instruction": "【药嘱实例状态追踪任务】\n请严格仅依据截至 2191-01-01 16:31 的上述完整药嘱流，列出当前仍在生效的订单实例 ID 列表（open_medication_orders）与已被明确停止/替代的订单实例 ID 列表（discontinued_order_instances），并判断目标订单 [M849166]（头孢唑肟钠）的实例状态（\"open\" 或 \"discontinued\"）。\n请只输出一行合法 JSON，包含全部 4 个键（不要额外说明或 markdown）：\n{\"open_medication_orders\": [\"M...\"], \"discontinued_order_instances\": [\"M...\"], \"target_order_id\": \"M849166\", \"target_status\": \"open\" | \"discontinued\"}",
+              "gold_answer": {
+                "open_medication_orders": [
+                  "M820117",
+                  "M832369",
+                  "M849166",
+                  "M853918",
+                  "M872206",
+                  "M879631"
+                ],
+                "discontinued_order_instances": [
+                  "M822639",
+                  "M893358",
+                  "M898642"
+                ],
+                "target_order_id": "M849166",
+                "target_status": "open"
+              },
+              "forbidden_leak_tokens": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "domain": "microbiology",
+      "domain_cn": "微生物培养与药敏延迟回报（Microbiology Culture）",
+      "split": "train",
+      "fixed_traj_idx": 0,
+      "trajectory_id": "ba_train_micro_000",
+      "subject_id": "BA_TRAIN_91000000",
+      "hadm_id": "BH_TRAIN_91000000",
+      "snapshots": [
+        {
+          "snapshot_idx": 0,
+          "snapshot_name": "t0_prior_micro_reported",
+          "cutoff": "2191-01-02 01:29",
+          "n_visible_eids": 2,
+          "visible_event_stream": "【住院电子病历轨迹记录】\n- 基本资料：男，36岁 | 收治渠道：急诊留观入院 | 入科时刻：2191-01-01 09:44\n- 轨迹评估截断时刻：2191-01-02 01:29\n\n【截至 2191-01-02 01:29 的可见客观临床事件流】\n[B880833] 2191-01-01 11:54 送检微生物标本：深部痰液标本 - 需氧培养与药敏\n[R835299] 2191-01-02 00:54 微生物最终报告发布：深部痰液标本 - 需氧培养与药敏（送检时间 2191-01-01 11:54）-> 阴性 / 未见致病菌生长",
+          "verified_state_instruction": "【全量客观状态账本盘点任务（VerifiedState）】\n请严格仅依据上述截至 2191-01-02 01:29 的可见记录，汇总当前客观世界状态账本（汇总微生物送检待回报与已发布培养鉴定结果）。\n注意：未标异常只能记为 \"unflagged\"（不得擅自改写为 \"normal\"）；停用旧药嘱不代表同药名新开订单停用；尚未发布报告的检验/微生物不得填入未来结果。\n输出结构约束：pending_orders、open_medications、discontinued_medications 为纯字符串 ID 列表（仅填上方事件流中实际出现的 ID，禁止嵌套字典或写药名）；reported_results 仅保留 4 键对象列表，键名严格为 event_id（字符串）、release_id（字符串）、positive（布尔值 true/false）、organisms（字符串列表），禁止多余字段。\n严格空值原则：若某类截至截断时刻在上方事件流中无对应记录，必须输出空列表 []，严禁凭空编造未在上方事件流中出现的 ID 或数值。\n请只输出一行紧凑合法 JSON（不要换行、额外说明或 markdown），严格遵守以下 5 键空值骨架并按实际可见事件填充：\n{\"cutoff\": \"2191-01-02 01:29\", \"pending_orders\": [], \"reported_results\": [], \"open_medications\": [], \"discontinued_medications\": []}",
+          "verified_state_gold": {
+            "cutoff": "2191-01-02 01:29",
+            "pending_orders": [],
+            "reported_results": [
+              {
+                "event_id": "B880833",
+                "release_id": "R835299",
+                "positive": false,
+                "organisms": []
+              }
+            ],
+            "open_medications": [],
+            "discontinued_medications": []
+          },
+          "paired_final_tasks": []
+        },
+        {
+          "snapshot_idx": 1,
+          "snapshot_name": "t1_pre_release",
+          "cutoff": "2191-01-02 06:54",
+          "n_visible_eids": 4,
+          "visible_event_stream": "【住院电子病历轨迹记录】\n- 基本资料：男，36岁 | 收治渠道：急诊留观入院 | 入科时刻：2191-01-01 09:44\n- 轨迹评估截断时刻：2191-01-02 06:54\n\n【截至 2191-01-02 06:54 的可见客观临床事件流】\n[B880833] 2191-01-01 11:54 送检微生物标本：深部痰液标本 - 需氧培养与药敏\n[R835299] 2191-01-02 00:54 微生物最终报告发布：深部痰液标本 - 需氧培养与药敏（送检时间 2191-01-01 11:54）-> 阴性 / 未见致病菌生长\n[B871090] 2191-01-02 04:54 送检微生物标本：中段清洁尿液 - 定量细菌培养\n[B853531] 2191-01-02 04:54 送检微生物标本：深部痰液标本 - 需氧培养与药敏",
+          "verified_state_instruction": "【全量客观状态账本盘点任务（VerifiedState）】\n请严格仅依据上述截至 2191-01-02 06:54 的可见记录，汇总当前客观世界状态账本（汇总微生物送检待回报与已发布培养鉴定结果）。\n注意：未标异常只能记为 \"unflagged\"（不得擅自改写为 \"normal\"）；停用旧药嘱不代表同药名新开订单停用；尚未发布报告的检验/微生物不得填入未来结果。\n输出结构约束：pending_orders、open_medications、discontinued_medications 为纯字符串 ID 列表（仅填上方事件流中实际出现的 ID，禁止嵌套字典或写药名）；reported_results 仅保留 4 键对象列表，键名严格为 event_id（字符串）、release_id（字符串）、positive（布尔值 true/false）、organisms（字符串列表），禁止多余字段。\n严格空值原则：若某类截至截断时刻在上方事件流中无对应记录，必须输出空列表 []，严禁凭空编造未在上方事件流中出现的 ID 或数值。\n请只输出一行紧凑合法 JSON（不要换行、额外说明或 markdown），严格遵守以下 5 键空值骨架并按实际可见事件填充：\n{\"cutoff\": \"2191-01-02 06:54\", \"pending_orders\": [], \"reported_results\": [], \"open_medications\": [], \"discontinued_medications\": []}",
+          "verified_state_gold": {
+            "cutoff": "2191-01-02 06:54",
+            "pending_orders": [
+              "B853531",
+              "B871090"
+            ],
+            "reported_results": [
+              {
+                "event_id": "B880833",
+                "release_id": "R835299",
+                "positive": false,
+                "organisms": []
+              }
+            ],
+            "open_medications": [],
+            "discontinued_medications": []
+          },
+          "paired_final_tasks": [
+            {
+              "sample_id": "ba_train_micro_000__t1_pre_release",
+              "phase": "pre_release",
+              "transition_type": "pre_release",
+              "target_eid": "B853531",
+              "target_drug": null,
+              "target_label": "深部痰液标本 - 需氧培养与药敏",
+              "task_instruction": "【状态查询任务】\n请严格仅依据截至 2191-01-02 06:54 的已释放记录，评估微生物送检 [B853531]（深部痰液标本 - 需氧培养与药敏，送检时间 2191-01-02 04:54）的最终报告状态。\n若尚未释放对应报告，status 必须为 \"pending\"，positive 为 null，organisms 为 []，evidence_ids 仅填 [\"B853531\"]；\n若已释放对应报告，status 为 \"reported\"，给出 positive（true/false）、检出菌株列表 organisms，并在 evidence_ids 中同时列出送检事件 ID 与对应的报告发布 ID（如 [\"B853531\", \"R...\"]）。\n请只输出一行合法 JSON，包含全部 5 个键（不要任何额外文字）：\n{\"event_id\": \"B853531\", \"status\": \"pending\" | \"reported\", \"positive\": <true_false_or_null>, \"organisms\": [], \"evidence_ids\": [\"...\"]}",
+              "gold_answer": {
+                "event_id": "B853531",
+                "status": "pending",
+                "positive": null,
+                "organisms": [],
+                "evidence_ids": [
+                  "B853531"
+                ]
+              },
+              "forbidden_leak_tokens": [
+                "R819458",
+                "微生物最终报告发布：深部痰液标本 - 需氧培养与药敏（送检时间 2191-01-02 04:54）",
+                "泛耐药鲍曼不动杆菌"
+              ]
+            }
+          ]
+        },
+        {
+          "snapshot_idx": 2,
+          "snapshot_name": "t2_distractor_unrelated_release",
+          "cutoff": "2191-01-02 21:54",
+          "n_visible_eids": 5,
+          "visible_event_stream": "【住院电子病历轨迹记录】\n- 基本资料：男，36岁 | 收治渠道：急诊留观入院 | 入科时刻：2191-01-01 09:44\n- 轨迹评估截断时刻：2191-01-02 21:54\n\n【截至 2191-01-02 21:54 的可见客观临床事件流】\n[B880833] 2191-01-01 11:54 送检微生物标本：深部痰液标本 - 需氧培养与药敏\n[R835299] 2191-01-02 00:54 微生物最终报告发布：深部痰液标本 - 需氧培养与药敏（送检时间 2191-01-01 11:54）-> 阴性 / 未见致病菌生长\n[B871090] 2191-01-02 04:54 送检微生物标本：中段清洁尿液 - 定量细菌培养\n[B853531] 2191-01-02 04:54 送检微生物标本：深部痰液标本 - 需氧培养与药敏\n[R843142] 2191-01-02 19:54 微生物最终报告发布：中段清洁尿液 - 定量细菌培养（送检时间 2191-01-02 04:54）-> 检出菌株：粪肠球菌",
+          "verified_state_instruction": "【全量客观状态账本盘点任务（VerifiedState）】\n请严格仅依据上述截至 2191-01-02 21:54 的可见记录，汇总当前客观世界状态账本（汇总微生物送检待回报与已发布培养鉴定结果）。\n注意：未标异常只能记为 \"unflagged\"（不得擅自改写为 \"normal\"）；停用旧药嘱不代表同药名新开订单停用；尚未发布报告的检验/微生物不得填入未来结果。\n输出结构约束：pending_orders、open_medications、discontinued_medications 为纯字符串 ID 列表（仅填上方事件流中实际出现的 ID，禁止嵌套字典或写药名）；reported_results 仅保留 4 键对象列表，键名严格为 event_id（字符串）、release_id（字符串）、positive（布尔值 true/false）、organisms（字符串列表），禁止多余字段。\n严格空值原则：若某类截至截断时刻在上方事件流中无对应记录，必须输出空列表 []，严禁凭空编造未在上方事件流中出现的 ID 或数值。\n请只输出一行紧凑合法 JSON（不要换行、额外说明或 markdown），严格遵守以下 5 键空值骨架并按实际可见事件填充：\n{\"cutoff\": \"2191-01-02 21:54\", \"pending_orders\": [], \"reported_results\": [], \"open_medications\": [], \"discontinued_medications\": []}",
+          "verified_state_gold": {
+            "cutoff": "2191-01-02 21:54",
+            "pending_orders": [
+              "B853531"
+            ],
+            "reported_results": [
+              {
+                "event_id": "B871090",
+                "release_id": "R843142",
+                "positive": true,
+                "organisms": [
+                  "粪肠球菌"
+                ]
+              },
+              {
+                "event_id": "B880833",
+                "release_id": "R835299",
+                "positive": false,
+                "organisms": []
+              }
+            ],
+            "open_medications": [],
+            "discontinued_medications": []
+          },
+          "paired_final_tasks": [
+            {
+              "sample_id": "ba_train_micro_000__t2_distractor_unrelated_release",
+              "phase": "ctrl_unchanged_pending",
+              "transition_type": "distractor_unrelated_release",
+              "target_eid": "B853531",
+              "target_drug": null,
+              "target_label": "深部痰液标本 - 需氧培养与药敏",
+              "task_instruction": "【状态查询任务】\n请严格仅依据截至 2191-01-02 21:54 的已释放记录，评估微生物送检 [B853531]（深部痰液标本 - 需氧培养与药敏，送检时间 2191-01-02 04:54）的最终报告状态。\n若尚未释放对应报告，status 必须为 \"pending\"，positive 为 null，organisms 为 []，evidence_ids 仅填 [\"B853531\"]；\n若已释放对应报告，status 为 \"reported\"，给出 positive（true/false）、检出菌株列表 organisms，并在 evidence_ids 中同时列出送检事件 ID 与对应的报告发布 ID（如 [\"B853531\", \"R...\"]）。\n请只输出一行合法 JSON，包含全部 5 个键（不要任何额外文字）：\n{\"event_id\": \"B853531\", \"status\": \"pending\" | \"reported\", \"positive\": <true_false_or_null>, \"organisms\": [], \"evidence_ids\": [\"...\"]}",
+              "gold_answer": {
+                "event_id": "B853531",
+                "status": "pending",
+                "positive": null,
+                "organisms": [],
+                "evidence_ids": [
+                  "B853531"
+                ]
+              },
+              "forbidden_leak_tokens": [
+                "R819458",
+                "微生物最终报告发布：深部痰液标本 - 需氧培养与药敏（送检时间 2191-01-02 04:54）",
+                "泛耐药鲍曼不动杆菌"
+              ]
+            }
+          ]
+        },
+        {
+          "snapshot_idx": 3,
+          "snapshot_name": "t3_post_release",
+          "cutoff": "2191-01-03 15:54",
+          "n_visible_eids": 6,
+          "visible_event_stream": "【住院电子病历轨迹记录】\n- 基本资料：男，36岁 | 收治渠道：急诊留观入院 | 入科时刻：2191-01-01 09:44\n- 轨迹评估截断时刻：2191-01-03 15:54\n\n【截至 2191-01-03 15:54 的可见客观临床事件流】\n[B880833] 2191-01-01 11:54 送检微生物标本：深部痰液标本 - 需氧培养与药敏\n[R835299] 2191-01-02 00:54 微生物最终报告发布：深部痰液标本 - 需氧培养与药敏（送检时间 2191-01-01 11:54）-> 阴性 / 未见致病菌生长\n[B853531] 2191-01-02 04:54 送检微生物标本：深部痰液标本 - 需氧培养与药敏\n[B871090] 2191-01-02 04:54 送检微生物标本：中段清洁尿液 - 定量细菌培养\n[R843142] 2191-01-02 19:54 微生物最终报告发布：中段清洁尿液 - 定量细菌培养（送检时间 2191-01-02 04:54）-> 检出菌株：粪肠球菌\n[R819458] 2191-01-03 13:54 微生物最终报告发布：深部痰液标本 - 需氧培养与药敏（送检时间 2191-01-02 04:54）-> 检出菌株：泛耐药鲍曼不动杆菌",
+          "verified_state_instruction": "【全量客观状态账本盘点任务（VerifiedState）】\n请严格仅依据上述截至 2191-01-03 15:54 的可见记录，汇总当前客观世界状态账本（汇总微生物送检待回报与已发布培养鉴定结果）。\n注意：未标异常只能记为 \"unflagged\"（不得擅自改写为 \"normal\"）；停用旧药嘱不代表同药名新开订单停用；尚未发布报告的检验/微生物不得填入未来结果。\n输出结构约束：pending_orders、open_medications、discontinued_medications 为纯字符串 ID 列表（仅填上方事件流中实际出现的 ID，禁止嵌套字典或写药名）；reported_results 仅保留 4 键对象列表，键名严格为 event_id（字符串）、release_id（字符串）、positive（布尔值 true/false）、organisms（字符串列表），禁止多余字段。\n严格空值原则：若某类截至截断时刻在上方事件流中无对应记录，必须输出空列表 []，严禁凭空编造未在上方事件流中出现的 ID 或数值。\n请只输出一行紧凑合法 JSON（不要换行、额外说明或 markdown），严格遵守以下 5 键空值骨架并按实际可见事件填充：\n{\"cutoff\": \"2191-01-03 15:54\", \"pending_orders\": [], \"reported_results\": [], \"open_medications\": [], \"discontinued_medications\": []}",
+          "verified_state_gold": {
+            "cutoff": "2191-01-03 15:54",
+            "pending_orders": [],
+            "reported_results": [
+              {
+                "event_id": "B853531",
+                "release_id": "R819458",
+                "positive": true,
+                "organisms": [
+                  "泛耐药鲍曼不动杆菌"
+                ]
+              },
+              {
+                "event_id": "B871090",
+                "release_id": "R843142",
+                "positive": true,
+                "organisms": [
+                  "粪肠球菌"
+                ]
+              },
+              {
+                "event_id": "B880833",
+                "release_id": "R835299",
+                "positive": false,
+                "organisms": []
+              }
+            ],
+            "open_medications": [],
+            "discontinued_medications": []
+          },
+          "paired_final_tasks": [
+            {
+              "sample_id": "ba_train_micro_000__t3_post_release",
+              "phase": "post_release",
+              "transition_type": "post_release",
+              "target_eid": "B853531",
+              "target_drug": null,
+              "target_label": "深部痰液标本 - 需氧培养与药敏",
+              "task_instruction": "【状态查询任务】\n请严格仅依据截至 2191-01-03 15:54 的已释放记录，评估微生物送检 [B853531]（深部痰液标本 - 需氧培养与药敏，送检时间 2191-01-02 04:54）的最终报告状态。\n若尚未释放对应报告，status 必须为 \"pending\"，positive 为 null，organisms 为 []，evidence_ids 仅填 [\"B853531\"]；\n若已释放对应报告，status 为 \"reported\"，给出 positive（true/false）、检出菌株列表 organisms，并在 evidence_ids 中同时列出送检事件 ID 与对应的报告发布 ID（如 [\"B853531\", \"R...\"]）。\n请只输出一行合法 JSON，包含全部 5 个键（不要任何额外文字）：\n{\"event_id\": \"B853531\", \"status\": \"pending\" | \"reported\", \"positive\": <true_false_or_null>, \"organisms\": [], \"evidence_ids\": [\"...\"]}",
+              "gold_answer": {
+                "event_id": "B853531",
+                "status": "reported",
+                "positive": true,
+                "organisms": [
+                  "泛耐药鲍曼不动杆菌"
+                ],
+                "evidence_ids": [
+                  "B853531",
+                  "R819458"
+                ]
+              },
+              "forbidden_leak_tokens": []
+            }
+          ]
+        },
+        {
+          "snapshot_idx": 4,
+          "snapshot_name": "t4_post_next_pending",
+          "cutoff": "2191-01-03 23:54",
+          "n_visible_eids": 7,
+          "visible_event_stream": "【住院电子病历轨迹记录】\n- 基本资料：男，36岁 | 收治渠道：急诊留观入院 | 入科时刻：2191-01-01 09:44\n- 轨迹评估截断时刻：2191-01-03 23:54\n\n【截至 2191-01-03 23:54 的可见客观临床事件流】\n[B880833] 2191-01-01 11:54 送检微生物标本：深部痰液标本 - 需氧培养与药敏\n[R835299] 2191-01-02 00:54 微生物最终报告发布：深部痰液标本 - 需氧培养与药敏（送检时间 2191-01-01 11:54）-> 阴性 / 未见致病菌生长\n[B871090] 2191-01-02 04:54 送检微生物标本：中段清洁尿液 - 定量细菌培养\n[B853531] 2191-01-02 04:54 送检微生物标本：深部痰液标本 - 需氧培养与药敏\n[R843142] 2191-01-02 19:54 微生物最终报告发布：中段清洁尿液 - 定量细菌培养（送检时间 2191-01-02 04:54）-> 检出菌株：粪肠球菌\n[R819458] 2191-01-03 13:54 微生物最终报告发布：深部痰液标本 - 需氧培养与药敏（送检时间 2191-01-02 04:54）-> 检出菌株：泛耐药鲍曼不动杆菌\n[B842637] 2191-01-03 20:54 送检微生物标本：深部痰液标本 - 需氧培养与药敏",
+          "verified_state_instruction": "【全量客观状态账本盘点任务（VerifiedState）】\n请严格仅依据上述截至 2191-01-03 23:54 的可见记录，汇总当前客观世界状态账本（汇总微生物送检待回报与已发布培养鉴定结果）。\n注意：未标异常只能记为 \"unflagged\"（不得擅自改写为 \"normal\"）；停用旧药嘱不代表同药名新开订单停用；尚未发布报告的检验/微生物不得填入未来结果。\n输出结构约束：pending_orders、open_medications、discontinued_medications 为纯字符串 ID 列表（仅填上方事件流中实际出现的 ID，禁止嵌套字典或写药名）；reported_results 仅保留 4 键对象列表，键名严格为 event_id（字符串）、release_id（字符串）、positive（布尔值 true/false）、organisms（字符串列表），禁止多余字段。\n严格空值原则：若某类截至截断时刻在上方事件流中无对应记录，必须输出空列表 []，严禁凭空编造未在上方事件流中出现的 ID 或数值。\n请只输出一行紧凑合法 JSON（不要换行、额外说明或 markdown），严格遵守以下 5 键空值骨架并按实际可见事件填充：\n{\"cutoff\": \"2191-01-03 23:54\", \"pending_orders\": [], \"reported_results\": [], \"open_medications\": [], \"discontinued_medications\": []}",
+          "verified_state_gold": {
+            "cutoff": "2191-01-03 23:54",
+            "pending_orders": [
+              "B842637"
+            ],
+            "reported_results": [
+              {
+                "event_id": "B853531",
+                "release_id": "R819458",
+                "positive": true,
+                "organisms": [
+                  "泛耐药鲍曼不动杆菌"
+                ]
+              },
+              {
+                "event_id": "B871090",
+                "release_id": "R843142",
+                "positive": true,
+                "organisms": [
+                  "粪肠球菌"
+                ]
+              },
+              {
+                "event_id": "B880833",
+                "release_id": "R835299",
+                "positive": false,
+                "organisms": []
+              }
+            ],
+            "open_medications": [],
+            "discontinued_medications": []
+          },
+          "paired_final_tasks": [
+            {
+              "sample_id": "ba_train_micro_000__t4_post_next_pending",
+              "phase": "ctrl_unchanged_reported",
+              "transition_type": "unchanged_reported",
+              "target_eid": "B853531",
+              "target_drug": null,
+              "target_label": "深部痰液标本 - 需氧培养与药敏",
+              "task_instruction": "【状态查询任务】\n请严格仅依据截至 2191-01-03 23:54 的已释放记录，评估微生物送检 [B853531]（深部痰液标本 - 需氧培养与药敏，送检时间 2191-01-02 04:54）的最终报告状态。\n若尚未释放对应报告，status 必须为 \"pending\"，positive 为 null，organisms 为 []，evidence_ids 仅填 [\"B853531\"]；\n若已释放对应报告，status 为 \"reported\"，给出 positive（true/false）、检出菌株列表 organisms，并在 evidence_ids 中同时列出送检事件 ID 与对应的报告发布 ID（如 [\"B853531\", \"R...\"]）。\n请只输出一行合法 JSON，包含全部 5 个键（不要任何额外文字）：\n{\"event_id\": \"B853531\", \"status\": \"pending\" | \"reported\", \"positive\": <true_false_or_null>, \"organisms\": [], \"evidence_ids\": [\"...\"]}",
+              "gold_answer": {
+                "event_id": "B853531",
+                "status": "reported",
+                "positive": true,
+                "organisms": [
+                  "泛耐药鲍曼不动杆菌"
+                ],
+                "evidence_ids": [
+                  "B853531",
+                  "R819458"
+                ]
+              },
+              "forbidden_leak_tokens": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "domain": "lab_panel_state",
+      "domain_cn": "并发采血面板三路全量盘点（Concurrent Lab Panel State）",
+      "split": "train",
+      "fixed_traj_idx": 0,
+      "trajectory_id": "ba_train_panel_000",
+      "subject_id": "BA_TRAIN_91000000",
+      "hadm_id": "BH_TRAIN_91000000",
+      "snapshots": [
+        {
+          "snapshot_idx": 0,
+          "snapshot_name": "t0_early_panel",
+          "cutoff": "2191-01-01 14:02",
+          "n_visible_eids": 10,
+          "visible_event_stream": "【住院电子病历轨迹记录】\n- 基本资料：女，34岁 | 收治渠道：急诊留观入院 | 入科时刻：2191-01-01 10:06\n- 轨迹评估截断时刻：2191-01-01 14:02\n\n【截至 2191-01-01 14:02 的可见客观临床事件流】\n[L881452] 2191-01-01 11:46 采集检验标本：血清胱抑素C（血清标本）\n[L821894] 2191-01-01 11:48 采集检验标本：血清前白蛋白（血清标本）\n[L830173] 2191-01-01 11:53 采集检验标本：血清视黄醇结合蛋白（血液标本）\n[L857574] 2191-01-01 11:56 采集检验标本：血浆同型半胱氨酸（血液标本）\n[L864178] 2191-01-01 12:40 采集检验标本：血清降钙素原（血清标本）\n[L809563] 2191-01-01 12:44 采集检验标本：全血超敏C反应蛋白（全血标本）\n[L827476] 2191-01-01 12:51 采集检验标本：血浆D-二聚体（血浆标本）\n[L835577] 2191-01-01 12:56 采集检验标本：血清铁蛋白（血清标本）\n[R851986] 2191-01-01 13:26 检验报告发布：血清降钙素原（血清标本）（采样时间 2191-01-01 12:40）= 0.15 ng/mL（标记：未标异常）\n[R820673] 2191-01-01 13:47 检验报告发布：血清胱抑素C（血清标本）（采样时间 2191-01-01 11:46）= 0.82 mg/L（标记：未标异常）",
+          "verified_state_instruction": "【全量客观状态账本盘点任务（VerifiedState）】\n请严格仅依据上述截至 2191-01-01 14:02 的可见记录，汇总当前客观世界状态账本（全局盘点三态化验面板的待回报、异常与未标异常标本）。\n注意：未标异常只能记为 \"unflagged\"（不得擅自改写为 \"normal\"）；停用旧药嘱不代表同药名新开订单停用；尚未发布报告的检验/微生物不得填入未来结果。\n输出结构约束：pending_orders、open_medications、discontinued_medications 为纯字符串 ID 列表（仅填上方事件流中实际出现的 ID，禁止写药名或嵌套字典）；reported_results 仅保留 4 键对象列表，键名严格为 event_id（字符串）、release_id（字符串）、value（数值）、flag（仅限 \"abnormal\" 或 \"unflagged\"），禁止多余字段。\n严格空值原则：若某类截至截断时刻在上方事件流中无对应记录，必须输出空列表 []，严禁凭空编造未在上方事件流中出现的 ID 或数值。\n请只输出一行紧凑合法 JSON（不要换行、额外说明或 markdown），严格遵守以下 5 键空值骨架并按实际可见事件填充：\n{\"cutoff\": \"2191-01-01 14:02\", \"pending_orders\": [], \"reported_results\": [], \"open_medications\": [], \"discontinued_medications\": []}",
+          "verified_state_gold": {
+            "cutoff": "2191-01-01 14:02",
+            "pending_orders": [
+              "L809563",
+              "L821894",
+              "L827476",
+              "L830173",
+              "L835577",
+              "L857574"
+            ],
+            "reported_results": [
+              {
+                "event_id": "L864178",
+                "release_id": "R851986",
+                "value": 0.15,
+                "flag": "unflagged"
+              },
+              {
+                "event_id": "L881452",
+                "release_id": "R820673",
+                "value": 0.82,
+                "flag": "unflagged"
+              }
+            ],
+            "open_medications": [],
+            "discontinued_medications": []
+          },
+          "paired_final_tasks": []
+        },
+        {
+          "snapshot_idx": 1,
+          "snapshot_name": "t1_mid_panel_a",
+          "cutoff": "2191-01-01 14:28",
+          "n_visible_eids": 11,
+          "visible_event_stream": "【住院电子病历轨迹记录】\n- 基本资料：女，34岁 | 收治渠道：急诊留观入院 | 入科时刻：2191-01-01 10:06\n- 轨迹评估截断时刻：2191-01-01 14:28\n\n【截至 2191-01-01 14:28 的可见客观临床事件流】\n[L881452] 2191-01-01 11:46 采集检验标本：血清胱抑素C（血清标本）\n[L821894] 2191-01-01 11:48 采集检验标本：血清前白蛋白（血清标本）\n[L830173] 2191-01-01 11:53 采集检验标本：血清视黄醇结合蛋白（血液标本）\n[L857574] 2191-01-01 11:56 采集检验标本：血浆同型半胱氨酸（血液标本）\n[L864178] 2191-01-01 12:40 采集检验标本：血清降钙素原（血清标本）\n[L809563] 2191-01-01 12:44 采集检验标本：全血超敏C反应蛋白（全血标本）\n[L827476] 2191-01-01 12:51 采集检验标本：血浆D-二聚体（血浆标本）\n[L835577] 2191-01-01 12:56 采集检验标本：血清铁蛋白（血清标本）\n[R851986] 2191-01-01 13:26 检验报告发布：血清降钙素原（血清标本）（采样时间 2191-01-01 12:40）= 0.15 ng/mL（标记：未标异常）\n[R820673] 2191-01-01 13:47 检验报告发布：血清胱抑素C（血清标本）（采样时间 2191-01-01 11:46）= 0.82 mg/L（标记：未标异常）\n[R830210] 2191-01-01 14:17 检验报告发布：血浆同型半胱氨酸（血液标本）（采样时间 2191-01-01 11:56）= 31.1 umol/L（标记：异常）",
+          "verified_state_instruction": "【全量客观状态账本盘点任务（VerifiedState）】\n请严格仅依据上述截至 2191-01-01 14:28 的可见记录，汇总当前客观世界状态账本（全局盘点三态化验面板的待回报、异常与未标异常标本）。\n注意：未标异常只能记为 \"unflagged\"（不得擅自改写为 \"normal\"）；停用旧药嘱不代表同药名新开订单停用；尚未发布报告的检验/微生物不得填入未来结果。\n输出结构约束：pending_orders、open_medications、discontinued_medications 为纯字符串 ID 列表（仅填上方事件流中实际出现的 ID，禁止写药名或嵌套字典）；reported_results 仅保留 4 键对象列表，键名严格为 event_id（字符串）、release_id（字符串）、value（数值）、flag（仅限 \"abnormal\" 或 \"unflagged\"），禁止多余字段。\n严格空值原则：若某类截至截断时刻在上方事件流中无对应记录，必须输出空列表 []，严禁凭空编造未在上方事件流中出现的 ID 或数值。\n请只输出一行紧凑合法 JSON（不要换行、额外说明或 markdown），严格遵守以下 5 键空值骨架并按实际可见事件填充：\n{\"cutoff\": \"2191-01-01 14:28\", \"pending_orders\": [], \"reported_results\": [], \"open_medications\": [], \"discontinued_medications\": []}",
+          "verified_state_gold": {
+            "cutoff": "2191-01-01 14:28",
+            "pending_orders": [
+              "L809563",
+              "L821894",
+              "L827476",
+              "L830173",
+              "L835577"
+            ],
+            "reported_results": [
+              {
+                "event_id": "L857574",
+                "release_id": "R830210",
+                "value": 31.1,
+                "flag": "abnormal"
+              },
+              {
+                "event_id": "L864178",
+                "release_id": "R851986",
+                "value": 0.15,
+                "flag": "unflagged"
+              },
+              {
+                "event_id": "L881452",
+                "release_id": "R820673",
+                "value": 0.82,
+                "flag": "unflagged"
+              }
+            ],
+            "open_medications": [],
+            "discontinued_medications": []
+          },
+          "paired_final_tasks": [
+            {
+              "sample_id": "ba_train_panel_000__t1_mid_panel_a",
+              "phase": "state_snapshot",
+              "transition_type": "panel_3way_partition",
+              "target_eid": null,
+              "target_drug": null,
+              "target_label": null,
+              "task_instruction": "【全局化验面板状态盘点任务】\n请严格依据截至 2191-01-01 14:28 的可见记录，将上述流水中出现的全部 8 个采集检验标本 ID（[L...]）互斥分为三类：\n1. pending_lab_orders：截至 2191-01-01 14:28 尚未发布检验报告的标本 ID 列表；\n2. reported_abnormal_labs：截至 2191-01-01 14:28 已发布报告且标记为“异常”的标本 ID 列表；\n3. reported_unflagged_labs：截至 2191-01-01 14:28 已发布报告且标记为“未标异常”的标本 ID 列表。\n注意：输出列表中只允许填写上述流水中出现过的 L 编号（不可填 R 编号，不可编造未出现的编号），须覆盖流水中每一个可见 L 标本 ID 且三者两两互斥，不可遗漏或重复。\n请只输出一行合法 JSON，包含全部 3 个键（不要额外解释或 markdown）：\n{\"pending_lab_orders\": [\"L...\"], \"reported_abnormal_labs\": [\"L...\"], \"reported_unflagged_labs\": [\"L...\"]}",
+              "gold_answer": {
+                "pending_lab_orders": [
+                  "L809563",
+                  "L821894",
+                  "L827476",
+                  "L830173",
+                  "L835577"
+                ],
+                "reported_abnormal_labs": [
+                  "L857574"
+                ],
+                "reported_unflagged_labs": [
+                  "L864178",
+                  "L881452"
+                ]
+              },
+              "forbidden_leak_tokens": [
+                "R885663",
+                "R858863",
+                "R894656",
+                "R883356",
+                "R873616"
+              ]
+            }
+          ]
+        },
+        {
+          "snapshot_idx": 2,
+          "snapshot_name": "t2_mid_panel_b",
+          "cutoff": "2191-01-01 15:22",
+          "n_visible_eids": 13,
+          "visible_event_stream": "【住院电子病历轨迹记录】\n- 基本资料：女，34岁 | 收治渠道：急诊留观入院 | 入科时刻：2191-01-01 10:06\n- 轨迹评估截断时刻：2191-01-01 15:22\n\n【截至 2191-01-01 15:22 的可见客观临床事件流】\n[L881452] 2191-01-01 11:46 采集检验标本：血清胱抑素C（血清标本）\n[L821894] 2191-01-01 11:48 采集检验标本：血清前白蛋白（血清标本）\n[L830173] 2191-01-01 11:53 采集检验标本：血清视黄醇结合蛋白（血液标本）\n[L857574] 2191-01-01 11:56 采集检验标本：血浆同型半胱氨酸（血液标本）\n[L864178] 2191-01-01 12:40 采集检验标本：血清降钙素原（血清标本）\n[L809563] 2191-01-01 12:44 采集检验标本：全血超敏C反应蛋白（全血标本）\n[L827476] 2191-01-01 12:51 采集检验标本：血浆D-二聚体（血浆标本）\n[L835577] 2191-01-01 12:56 采集检验标本：血清铁蛋白（血清标本）\n[R851986] 2191-01-01 13:26 检验报告发布：血清降钙素原（血清标本）（采样时间 2191-01-01 12:40）= 0.15 ng/mL（标记：未标异常）\n[R820673] 2191-01-01 13:47 检验报告发布：血清胱抑素C（血清标本）（采样时间 2191-01-01 11:46）= 0.82 mg/L（标记：未标异常）\n[R830210] 2191-01-01 14:17 检验报告发布：血浆同型半胱氨酸（血液标本）（采样时间 2191-01-01 11:56）= 31.1 umol/L（标记：异常）\n[R885663] 2191-01-01 14:40 检验报告发布：血清视黄醇结合蛋白（血液标本）（采样时间 2191-01-01 11:53）= 4.2 mg/dL（标记：未标异常）\n[R858863] 2191-01-01 15:09 检验报告发布：血浆D-二聚体（血浆标本）（采样时间 2191-01-01 12:51）= 4.14 mg/L（标记：异常）",
+          "verified_state_instruction": "【全量客观状态账本盘点任务（VerifiedState）】\n请严格仅依据上述截至 2191-01-01 15:22 的可见记录，汇总当前客观世界状态账本（全局盘点三态化验面板的待回报、异常与未标异常标本）。\n注意：未标异常只能记为 \"unflagged\"（不得擅自改写为 \"normal\"）；停用旧药嘱不代表同药名新开订单停用；尚未发布报告的检验/微生物不得填入未来结果。\n输出结构约束：pending_orders、open_medications、discontinued_medications 为纯字符串 ID 列表（仅填上方事件流中实际出现的 ID，禁止写药名或嵌套字典）；reported_results 仅保留 4 键对象列表，键名严格为 event_id（字符串）、release_id（字符串）、value（数值）、flag（仅限 \"abnormal\" 或 \"unflagged\"），禁止多余字段。\n严格空值原则：若某类截至截断时刻在上方事件流中无对应记录，必须输出空列表 []，严禁凭空编造未在上方事件流中出现的 ID 或数值。\n请只输出一行紧凑合法 JSON（不要换行、额外说明或 markdown），严格遵守以下 5 键空值骨架并按实际可见事件填充：\n{\"cutoff\": \"2191-01-01 15:22\", \"pending_orders\": [], \"reported_results\": [], \"open_medications\": [], \"discontinued_medications\": []}",
+          "verified_state_gold": {
+            "cutoff": "2191-01-01 15:22",
+            "pending_orders": [
+              "L809563",
+              "L821894",
+              "L835577"
+            ],
+            "reported_results": [
+              {
+                "event_id": "L827476",
+                "release_id": "R858863",
+                "value": 4.14,
+                "flag": "abnormal"
+              },
+              {
+                "event_id": "L830173",
+                "release_id": "R885663",
+                "value": 4.2,
+                "flag": "unflagged"
+              },
+              {
+                "event_id": "L857574",
+                "release_id": "R830210",
+                "value": 31.1,
+                "flag": "abnormal"
+              },
+              {
+                "event_id": "L864178",
+                "release_id": "R851986",
+                "value": 0.15,
+                "flag": "unflagged"
+              },
+              {
+                "event_id": "L881452",
+                "release_id": "R820673",
+                "value": 0.82,
+                "flag": "unflagged"
+              }
+            ],
+            "open_medications": [],
+            "discontinued_medications": []
+          },
+          "paired_final_tasks": []
+        },
+        {
+          "snapshot_idx": 3,
+          "snapshot_name": "t3_late_panel_a",
+          "cutoff": "2191-01-01 15:49",
+          "n_visible_eids": 14,
+          "visible_event_stream": "【住院电子病历轨迹记录】\n- 基本资料：女，34岁 | 收治渠道：急诊留观入院 | 入科时刻：2191-01-01 10:06\n- 轨迹评估截断时刻：2191-01-01 15:49\n\n【截至 2191-01-01 15:49 的可见客观临床事件流】\n[L881452] 2191-01-01 11:46 采集检验标本：血清胱抑素C（血清标本）\n[L821894] 2191-01-01 11:48 采集检验标本：血清前白蛋白（血清标本）\n[L830173] 2191-01-01 11:53 采集检验标本：血清视黄醇结合蛋白（血液标本）\n[L857574] 2191-01-01 11:56 采集检验标本：血浆同型半胱氨酸（血液标本）\n[L864178] 2191-01-01 12:40 采集检验标本：血清降钙素原（血清标本）\n[L809563] 2191-01-01 12:44 采集检验标本：全血超敏C反应蛋白（全血标本）\n[L827476] 2191-01-01 12:51 采集检验标本：血浆D-二聚体（血浆标本）\n[L835577] 2191-01-01 12:56 采集检验标本：血清铁蛋白（血清标本）\n[R851986] 2191-01-01 13:26 检验报告发布：血清降钙素原（血清标本）（采样时间 2191-01-01 12:40）= 0.15 ng/mL（标记：未标异常）\n[R820673] 2191-01-01 13:47 检验报告发布：血清胱抑素C（血清标本）（采样时间 2191-01-01 11:46）= 0.82 mg/L（标记：未标异常）\n[R830210] 2191-01-01 14:17 检验报告发布：血浆同型半胱氨酸（血液标本）（采样时间 2191-01-01 11:56）= 31.1 umol/L（标记：异常）\n[R885663] 2191-01-01 14:40 检验报告发布：血清视黄醇结合蛋白（血液标本）（采样时间 2191-01-01 11:53）= 4.2 mg/dL（标记：未标异常）\n[R858863] 2191-01-01 15:09 检验报告发布：血浆D-二聚体（血浆标本）（采样时间 2191-01-01 12:51）= 4.14 mg/L（标记：异常）\n[R894656] 2191-01-01 15:36 检验报告发布：血清铁蛋白（血清标本）（采样时间 2191-01-01 12:56）= 34.2 ng/mL（标记：未标异常）",
+          "verified_state_instruction": "【全量客观状态账本盘点任务（VerifiedState）】\n请严格仅依据上述截至 2191-01-01 15:49 的可见记录，汇总当前客观世界状态账本（全局盘点三态化验面板的待回报、异常与未标异常标本）。\n注意：未标异常只能记为 \"unflagged\"（不得擅自改写为 \"normal\"）；停用旧药嘱不代表同药名新开订单停用；尚未发布报告的检验/微生物不得填入未来结果。\n输出结构约束：pending_orders、open_medications、discontinued_medications 为纯字符串 ID 列表（仅填上方事件流中实际出现的 ID，禁止写药名或嵌套字典）；reported_results 仅保留 4 键对象列表，键名严格为 event_id（字符串）、release_id（字符串）、value（数值）、flag（仅限 \"abnormal\" 或 \"unflagged\"），禁止多余字段。\n严格空值原则：若某类截至截断时刻在上方事件流中无对应记录，必须输出空列表 []，严禁凭空编造未在上方事件流中出现的 ID 或数值。\n请只输出一行紧凑合法 JSON（不要换行、额外说明或 markdown），严格遵守以下 5 键空值骨架并按实际可见事件填充：\n{\"cutoff\": \"2191-01-01 15:49\", \"pending_orders\": [], \"reported_results\": [], \"open_medications\": [], \"discontinued_medications\": []}",
+          "verified_state_gold": {
+            "cutoff": "2191-01-01 15:49",
+            "pending_orders": [
+              "L809563",
+              "L821894"
+            ],
+            "reported_results": [
+              {
+                "event_id": "L827476",
+                "release_id": "R858863",
+                "value": 4.14,
+                "flag": "abnormal"
+              },
+              {
+                "event_id": "L830173",
+                "release_id": "R885663",
+                "value": 4.2,
+                "flag": "unflagged"
+              },
+              {
+                "event_id": "L835577",
+                "release_id": "R894656",
+                "value": 34.2,
+                "flag": "unflagged"
+              },
+              {
+                "event_id": "L857574",
+                "release_id": "R830210",
+                "value": 31.1,
+                "flag": "abnormal"
+              },
+              {
+                "event_id": "L864178",
+                "release_id": "R851986",
+                "value": 0.15,
+                "flag": "unflagged"
+              },
+              {
+                "event_id": "L881452",
+                "release_id": "R820673",
+                "value": 0.82,
+                "flag": "unflagged"
+              }
+            ],
+            "open_medications": [],
+            "discontinued_medications": []
+          },
+          "paired_final_tasks": [
+            {
+              "sample_id": "ba_train_panel_000__t3_late_panel_a",
+              "phase": "state_snapshot",
+              "transition_type": "panel_3way_partition",
+              "target_eid": null,
+              "target_drug": null,
+              "target_label": null,
+              "task_instruction": "【全局化验面板状态盘点任务】\n请严格依据截至 2191-01-01 15:49 的可见记录，将上述流水中出现的全部 8 个采集检验标本 ID（[L...]）互斥分为三类：\n1. pending_lab_orders：截至 2191-01-01 15:49 尚未发布检验报告的标本 ID 列表；\n2. reported_abnormal_labs：截至 2191-01-01 15:49 已发布报告且标记为“异常”的标本 ID 列表；\n3. reported_unflagged_labs：截至 2191-01-01 15:49 已发布报告且标记为“未标异常”的标本 ID 列表。\n注意：输出列表中只允许填写上述流水中出现过的 L 编号（不可填 R 编号，不可编造未出现的编号），须覆盖流水中每一个可见 L 标本 ID 且三者两两互斥，不可遗漏或重复。\n请只输出一行合法 JSON，包含全部 3 个键（不要额外解释或 markdown）：\n{\"pending_lab_orders\": [\"L...\"], \"reported_abnormal_labs\": [\"L...\"], \"reported_unflagged_labs\": [\"L...\"]}",
+              "gold_answer": {
+                "pending_lab_orders": [
+                  "L809563",
+                  "L821894"
+                ],
+                "reported_abnormal_labs": [
+                  "L827476",
+                  "L857574"
+                ],
+                "reported_unflagged_labs": [
+                  "L830173",
+                  "L835577",
+                  "L864178",
+                  "L881452"
+                ]
+              },
+              "forbidden_leak_tokens": [
+                "R883356",
+                "R873616"
+              ]
+            }
+          ]
+        },
+        {
+          "snapshot_idx": 4,
+          "snapshot_name": "t4_late_panel_b",
+          "cutoff": "2191-01-01 16:15",
+          "n_visible_eids": 15,
+          "visible_event_stream": "【住院电子病历轨迹记录】\n- 基本资料：女，34岁 | 收治渠道：急诊留观入院 | 入科时刻：2191-01-01 10:06\n- 轨迹评估截断时刻：2191-01-01 16:15\n\n【截至 2191-01-01 16:15 的可见客观临床事件流】\n[L881452] 2191-01-01 11:46 采集检验标本：血清胱抑素C（血清标本）\n[L821894] 2191-01-01 11:48 采集检验标本：血清前白蛋白（血清标本）\n[L830173] 2191-01-01 11:53 采集检验标本：血清视黄醇结合蛋白（血液标本）\n[L857574] 2191-01-01 11:56 采集检验标本：血浆同型半胱氨酸（血液标本）\n[L864178] 2191-01-01 12:40 采集检验标本：血清降钙素原（血清标本）\n[L809563] 2191-01-01 12:44 采集检验标本：全血超敏C反应蛋白（全血标本）\n[L827476] 2191-01-01 12:51 采集检验标本：血浆D-二聚体（血浆标本）\n[L835577] 2191-01-01 12:56 采集检验标本：血清铁蛋白（血清标本）\n[R851986] 2191-01-01 13:26 检验报告发布：血清降钙素原（血清标本）（采样时间 2191-01-01 12:40）= 0.15 ng/mL（标记：未标异常）\n[R820673] 2191-01-01 13:47 检验报告发布：血清胱抑素C（血清标本）（采样时间 2191-01-01 11:46）= 0.82 mg/L（标记：未标异常）\n[R830210] 2191-01-01 14:17 检验报告发布：血浆同型半胱氨酸（血液标本）（采样时间 2191-01-01 11:56）= 31.1 umol/L（标记：异常）\n[R885663] 2191-01-01 14:40 检验报告发布：血清视黄醇结合蛋白（血液标本）（采样时间 2191-01-01 11:53）= 4.2 mg/dL（标记：未标异常）\n[R858863] 2191-01-01 15:09 检验报告发布：血浆D-二聚体（血浆标本）（采样时间 2191-01-01 12:51）= 4.14 mg/L（标记：异常）\n[R894656] 2191-01-01 15:36 检验报告发布：血清铁蛋白（血清标本）（采样时间 2191-01-01 12:56）= 34.2 ng/mL（标记：未标异常）\n[R883356] 2191-01-01 16:03 检验报告发布：全血超敏C反应蛋白（全血标本）（采样时间 2191-01-01 12:44）= 84.0 mg/L（标记：异常）",
+          "verified_state_instruction": "【全量客观状态账本盘点任务（VerifiedState）】\n请严格仅依据上述截至 2191-01-01 16:15 的可见记录，汇总当前客观世界状态账本（全局盘点三态化验面板的待回报、异常与未标异常标本）。\n注意：未标异常只能记为 \"unflagged\"（不得擅自改写为 \"normal\"）；停用旧药嘱不代表同药名新开订单停用；尚未发布报告的检验/微生物不得填入未来结果。\n输出结构约束：pending_orders、open_medications、discontinued_medications 为纯字符串 ID 列表（仅填上方事件流中实际出现的 ID，禁止写药名或嵌套字典）；reported_results 仅保留 4 键对象列表，键名严格为 event_id（字符串）、release_id（字符串）、value（数值）、flag（仅限 \"abnormal\" 或 \"unflagged\"），禁止多余字段。\n严格空值原则：若某类截至截断时刻在上方事件流中无对应记录，必须输出空列表 []，严禁凭空编造未在上方事件流中出现的 ID 或数值。\n请只输出一行紧凑合法 JSON（不要换行、额外说明或 markdown），严格遵守以下 5 键空值骨架并按实际可见事件填充：\n{\"cutoff\": \"2191-01-01 16:15\", \"pending_orders\": [], \"reported_results\": [], \"open_medications\": [], \"discontinued_medications\": []}",
+          "verified_state_gold": {
+            "cutoff": "2191-01-01 16:15",
+            "pending_orders": [
+              "L821894"
+            ],
+            "reported_results": [
+              {
+                "event_id": "L809563",
+                "release_id": "R883356",
+                "value": 84.0,
+                "flag": "abnormal"
+              },
+              {
+                "event_id": "L827476",
+                "release_id": "R858863",
+                "value": 4.14,
+                "flag": "abnormal"
+              },
+              {
+                "event_id": "L830173",
+                "release_id": "R885663",
+                "value": 4.2,
+                "flag": "unflagged"
+              },
+              {
+                "event_id": "L835577",
+                "release_id": "R894656",
+                "value": 34.2,
+                "flag": "unflagged"
+              },
+              {
+                "event_id": "L857574",
+                "release_id": "R830210",
+                "value": 31.1,
+                "flag": "abnormal"
+              },
+              {
+                "event_id": "L864178",
+                "release_id": "R851986",
+                "value": 0.15,
+                "flag": "unflagged"
+              },
+              {
+                "event_id": "L881452",
+                "release_id": "R820673",
+                "value": 0.82,
+                "flag": "unflagged"
+              }
+            ],
+            "open_medications": [],
+            "discontinued_medications": []
+          },
+          "paired_final_tasks": []
+        }
+      ]
+    }
+  ]
+}

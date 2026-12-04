@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sync active MedCourse packages (including frozen v1.4.13 and stage4_kit), public Route B source texts, and sanitized reports from workspace, then verify MANIFESTs and public safety."""
+"""Sync active MedCourse packages (v1.4.13 s5_kit and stage4_kit), public Route B texts, and sanitized reports from workspace, then verify MANIFESTs and public safety."""
 import argparse
 import hashlib
 import os
@@ -10,22 +10,6 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_WORKSPACE = REPO_ROOT.parent
-
-PACKAGE_MAP = [
-    ("产品开发/S1/medcourse_core", "packages/medcourse_core"),
-    ("产品开发/路线B/route_b_kit", "packages/route_b_kit"),
-    ("产品开发/S0/bench_core", "packages/bench_core"),
-    ("产品开发/S1/gm_tools", "packages/gm_tools"),
-    ("产品开发/S1/gold_kit", "packages/gold_kit"),
-    ("产品开发/S5/stage4_kit", "packages/stage4_kit"),
-    ("关1_单篇事实一致/2_代码/ruler_g1_core", "packages/rules/ruler_g1_core"),
-    ("关1_单篇事实一致/2_代码/b7_rules", "packages/rules/b7_rules"),
-    ("关2_跨文书时序一致/2_代码/g2_core", "packages/rules/g2_core"),
-    ("产品开发/S0/g3_core", "packages/rules/g3_core"),
-    ("关3_临床正确与安全/2_代码/g3_core", "packages/rules/g3_core_v02"),
-    ("关4关5_写全不注水与真实感/2_代码/g45_core", "packages/rules/g45_core"),
-    ("关6_多样性与长尾/2_代码/g6_core", "packages/rules/g6_core"),
-]
 
 S5_KIT_SRC = "产品开发/S5/s5_kit"
 S5_KIT_DST = "packages/s5_kit"
@@ -43,6 +27,14 @@ S5_KIT_V14_ACTIVE_FILES = (
     "test_v14_noninterference_suite.py",
 )
 
+STAGE4_KIT_SRC = "产品开发/S5/stage4_kit"
+STAGE4_KIT_DST = "packages/stage4_kit"
+STAGE4_REPO_PRESERVED_FILES = (
+    "README.md",
+    "posthoc_lab_exploratory_erratum.py",
+    "test_posthoc_lab_erratum.py",
+)
+
 PUBLIC_SOURCE_SUBDIRS = [
     ("产品开发/路线B/原文/nhc2019_text", "public_data/route_b_sources/nhc2019_text"),
     ("产品开发/路线B/原文/cma_county", "public_data/route_b_sources/cma_county"),
@@ -55,12 +47,28 @@ PUBLIC_REPORT_ALLOWLIST = [
     ("产品开发/S5/v1412_阶段3主实验48例官方双轨盲评与资源账单报告_20261201.md", "reports/v1412_阶段3主实验48例官方双轨盲评与资源账单报告_20261201.md"),
     ("产品开发/S5/v149_前置收口验收与裁判校准报告_20261201.md", "reports/v149_前置收口验收与裁判校准报告_20261201.md"),
     ("产品开发/S5/v148_阶段2_B2机制归因消融与校园DeepSeek上限评估报告_20261201.md", "reports/v148_阶段2_B2机制归因消融与校园DeepSeek上限评估报告_20261201.md"),
-    ("产品开发/S5/v130_去C2轻量架构与未见测试集72例考卷B盲评报告_20261129.md", "reports/v130_去C2轻量架构与未见测试集72例考卷B盲评报告_20261129.md"),
-    ("产品开发/S5/v130_全新未见48例三轨四臂硬审计总表.md", "reports/v130_全新未见48例三轨四臂硬审计总表.md"),
+    ("产品开发/论文写作/01_论文核心故事线_数据痛点方法与验证.md", "reports/MedCourse_论文核心故事线与方法验证总览_20261204.md"),
+    ("产品开发/Stage4_BridgeA_论文写作策略与实证汇报指南_20261204.md", "reports/Stage4_BridgeA_下游状态迁移实证总结_20261204.md"),
 ]
 
-STRICT_HYGIENE_SUBTREES = ("packages/s5_kit", "packages/stage4_kit", "reports", "README.md")
-DOC_PATH_HYGIENE_SUBTREES = ("reports", "README.md")
+STRICT_HYGIENE_SUBTREES = (
+    "packages/s5_kit",
+    "packages/stage4_kit",
+    "reports",
+    "examples",
+    "colab",
+    "scripts",
+    "README.md",
+)
+DOC_PATH_HYGIENE_SUBTREES = (
+    "packages/s5_kit",
+    "packages/stage4_kit",
+    "reports",
+    "examples",
+    "colab",
+    "scripts",
+    "README.md",
+)
 
 SKIP_DIRS = {"__pycache__", ".pytest_cache", ".git", ".ipynb_checkpoints"}
 SKIP_SUFFIXES = {".pyc", ".pyo"}
@@ -72,15 +80,26 @@ FORBIDDEN_NAME_PATS = [
     re.compile(r"deid_run9", re.I),
     re.compile(r"^SYNTH_"),
 ]
-ALLOWED_JSONL = {
-    "packages/rules/g6_core/q6_kit/official/example-ref.jsonl",
-}
+ALLOWED_JSONL = set()
+
+# Generic privacy/host/path detectors (no hardcoded personal, campus, HPC, or IP literals).
+_NON_LOOPBACK_IPV4_RE = re.compile(
+    r"(?<![0-9.])(?!127\.0\.0\.1\b|0\.0\.0\.0\b)"
+    r"(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}"
+    r"(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?![0-9.])"
+)
 FORBIDDEN_TEXT_PATS = [
-    (re.compile(r"\b122\.207\.\d+\.\d+\b"), "public_server_ip"),
-    (re.compile(r"\b100\.79\.\d+\.\d+\b"), "internal_server_ip"),
+    (_NON_LOOPBACK_IPV4_RE, "non_loopback_ipv4"),
     (re.compile(r"(?:sk-|hf_|ghp_|gho_)[A-Za-z0-9_]{16,}"), "secret_token"),
 ]
-MAX_SINGLE_FILE_BYTES = 2 * 1024 * 1024  # 2 MB cap (public icd_names.csv is ~1.0 MB)
+DOC_PATH_HYGIENE_PATS = [
+    (re.compile(r"file:[\/]{3}", re.I), "local_file_uri"),
+    (re.compile(r"[A-Za-z]:[\\/]Users[\\/][A-Za-z0-9._-]+", re.I), "local_windows_user_path"),
+    (re.compile(r"[A-Za-z]:[\\/][A-Za-z0-9._-]+[\\/]Project[\\/]", re.I), "local_windows_project_path"),
+    (re.compile(r"/(?:home|groups/[A-Za-z0-9_-]+/home)/[A-Za-z0-9._-]+", re.I), "local_unix_or_hpc_home"),
+    (re.compile(r"[A-Za-z0-9._-]+\.edu\.cn\b", re.I), "campus_edu_host"),
+]
+MAX_SINGLE_FILE_BYTES = 2 * 1024 * 1024  # 2 MB cap
 
 
 def sha256_file(path: Path) -> str:
@@ -96,16 +115,105 @@ def _remove_readonly(func, path, exc_info):
     func(path)
 
 
-def copy_tree_clean(src: Path, dst: Path) -> int:
+def write_package_manifest(pkg_dir: Path) -> int:
+    lines = []
+    for f in sorted(pkg_dir.rglob("*")):
+        if not f.is_file() or f.name == "MANIFEST.sha256":
+            continue
+        if any(part in SKIP_DIRS for part in f.relative_to(pkg_dir).parts) or f.suffix in SKIP_SUFFIXES:
+            continue
+        rel = f.relative_to(pkg_dir).as_posix()
+        lines.append(f"{sha256_file(f)}  {rel}")
+    manifest_path = pkg_dir / "MANIFEST.sha256"
+    manifest_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    os.chmod(manifest_path, stat.S_IWRITE | stat.S_IREAD)
+    return len(lines)
+
+
+def sync_s5_kit_clean(src: Path, dst: Path) -> int:
     if not src.is_dir():
-        raise FileNotFoundError(f"Missing source package directory: {src}")
+        raise FileNotFoundError(f"Missing s5_kit source directory: {src}")
+    preserved_readme = (dst / "README.md").read_text(encoding="utf-8") if (dst / "README.md").is_file() else None
+    if dst.exists():
+        shutil.rmtree(dst, onerror=_remove_readonly)
+    dst.mkdir(parents=True, exist_ok=True)
+    copied = 0
+    for fn in sorted(S5_KIT_V14_ACTIVE_FILES):
+        sfile = src / fn
+        if not sfile.is_file():
+            raise FileNotFoundError(f"Missing s5_kit file: {sfile}")
+        dfile = dst / fn
+        shutil.copy2(sfile, dfile)
+        os.chmod(dfile, stat.S_IWRITE | stat.S_IREAD)
+        copied += 1
+    # Sanitize numeric local workstation username token in the repo copy only.
+    quad_copy = dst / "v14_quad_blind_pack_and_score.py"
+    q_txt = quad_copy.read_text(encoding="utf-8")
+    q_txt_clean = re.sub(r', "\d{5}"', "", q_txt)
+    if q_txt_clean != q_txt:
+        quad_copy.write_text(q_txt_clean, encoding="utf-8")
+    if preserved_readme is not None:
+        (dst / "README.md").write_text(preserved_readme, encoding="utf-8")
+        copied += 1
+    write_package_manifest(dst)
+    return copied
+
+
+def _sanitize_stage4_repo_copies(dst: Path) -> None:
+    """Replace machine-specific default paths in repo copies of stage4_kit only."""
+    for rel in (
+        "eval_stage4_suite.py",
+        "generate_bridge_a_self_state.py",
+        "train_bridge_a_lora.py",
+        "train_stage4_lora.py",
+    ):
+        p = dst / rel
+        if not p.is_file():
+            continue
+        txt = p.read_text(encoding="utf-8")
+        new_txt = re.sub(r'default="/(?:home|groups)/[^"]+/qwen3-8b"', 'default="Qwen/Qwen3-8B"', txt)
+        new_txt = re.sub(r'(path|disk_root)="/home/[^"]+"', r'\1="."', new_txt)
+        if new_txt != txt:
+            p.write_text(new_txt, encoding="utf-8")
+
+    ts4 = dst / "test_stage4_kit.py"
+    if ts4.is_file():
+        txt = ts4.read_text(encoding="utf-8")
+        if "\nimport os\n" not in txt and not txt.startswith("import os\n"):
+            txt = txt.replace("import json\n", "import json\nimport os\n", 1)
+        old_block = re.compile(
+            r'    def test_07_build_sft_corpus_real_dev48_surgery_hold_pending_and_leak_audit\(self\):\n'
+            r'        dirs = \[\n.*?\n'
+            r'        if not dirs\[0\]\.exists\(\):\n'
+            r'            self\.skipTest\("Dev-48 dir not present"\)',
+            re.S,
+        )
+        new_block = (
+            '    def test_07_build_sft_corpus_real_dev48_surgery_hold_pending_and_leak_audit(self):\n'
+            '        env_dirs = os.environ.get("MEDCOURSE_DEV48_DIRS", "").strip()\n'
+            '        dirs = [Path(p) for p in env_dirs.split(os.pathsep) if p.strip()] if env_dirs else []\n'
+            '        if not dirs or not all(d.exists() for d in dirs):\n'
+            '            self.skipTest("Optional Dev-48 dir not configured via MEDCOURSE_DEV48_DIRS")'
+        )
+        txt = old_block.sub(new_block, txt)
+        ts4.write_text(txt, encoding="utf-8")
+
+
+def sync_stage4_kit_clean(src: Path, dst: Path) -> int:
+    if not src.is_dir():
+        raise FileNotFoundError(f"Missing stage4_kit source directory: {src}")
+    preserved = {}
+    for rel in STAGE4_REPO_PRESERVED_FILES:
+        p = dst / rel
+        if p.is_file():
+            preserved[rel] = p.read_bytes()
     if dst.exists():
         shutil.rmtree(dst, onerror=_remove_readonly)
     copied = 0
     for root, dirs, files in os.walk(src):
         dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
-        rel = Path(root).relative_to(src)
-        target_dir = dst / rel
+        rel_dir = Path(root).relative_to(src)
+        target_dir = dst / rel_dir
         target_dir.mkdir(parents=True, exist_ok=True)
         for fn in files:
             sfile = Path(root) / fn
@@ -115,39 +223,14 @@ def copy_tree_clean(src: Path, dst: Path) -> int:
             shutil.copy2(sfile, dfile)
             os.chmod(dfile, stat.S_IWRITE | stat.S_IREAD)
             copied += 1
-    return copied
-
-
-def sync_s5_kit_clean(src: Path, dst: Path) -> int:
-    if not src.is_dir():
-        raise FileNotFoundError(f"Missing s5_kit source directory: {src}")
-    manifest = src / "MANIFEST.sha256"
-    if not manifest.is_file():
-        raise FileNotFoundError(f"Missing s5_kit MANIFEST.sha256: {manifest}")
-    manifest_files = [
-        re.split(r"\s+\*?", ln.strip(), maxsplit=1)[1]
-        for ln in manifest.read_text(encoding="utf-8").splitlines()
-        if ln.strip()
-    ]
-    keep = ["MANIFEST.sha256"] + sorted(set(manifest_files) | set(S5_KIT_V14_ACTIVE_FILES))
-    if dst.exists():
-        shutil.rmtree(dst, onerror=_remove_readonly)
-    dst.mkdir(parents=True, exist_ok=True)
-    copied = 0
-    for fn in keep:
-        sfile = src / fn
-        if not sfile.is_file():
-            raise FileNotFoundError(f"Missing s5_kit file: {sfile}")
-        dfile = dst / fn
-        shutil.copy2(sfile, dfile)
-        os.chmod(dfile, stat.S_IWRITE | stat.S_IREAD)
+    _sanitize_stage4_repo_copies(dst)
+    for rel, raw in preserved.items():
+        p = dst / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(raw)
+        os.chmod(p, stat.S_IWRITE | stat.S_IREAD)
         copied += 1
-    # Sanitize local workstation username token in the repo copy only.
-    quad_copy = dst / "v14_quad_blind_pack_and_score.py"
-    q_txt = quad_copy.read_text(encoding="utf-8")
-    q_txt_clean = q_txt.replace(', "91548"', "")
-    if q_txt_clean != q_txt:
-        quad_copy.write_text(q_txt_clean, encoding="utf-8")
+    write_package_manifest(dst)
     return copied
 
 
@@ -169,16 +252,17 @@ def copy_public_texts(src: Path, dst: Path) -> int:
 
 def sanitize_public_markdown(txt: str) -> str:
     txt = re.sub(
-        r"\[([^\]]+)\]\(file:///[^\)]+\)",
+        r"\[([^\]]+)\]\(file:[\/]{3}[^\)]+\)",
         lambda m: m.group(1) if "`" in m.group(1) else f"`{m.group(1)}`",
         txt,
     )
-    txt = re.sub(r"[Cc]:[/\\]+Users[/\\]+91548[^\s\)\]`\"',，。；;]*", "<local-scratch-path>", txt)
-    txt = re.sub(r"[Dd]:[/\\]+Panyto[^\s\)\]`\"',，。；;]*", "<local-workspace-path>", txt)
-    txt = txt.replace("91548", "<user>")
-    txt = re.sub(r"[A-Za-z0-9._-]*csu\.edu\.cn", "<campus-api-host>", txt, flags=re.I)
+    txt = re.sub(r"[A-Za-z]:[/\\]+Users[/\\]+[^\s\)\]`\"',，。；;]*", "<local-scratch-path>", txt, flags=re.I)
+    txt = re.sub(r"[A-Za-z]:[/\\]+[^\s\)\]`\"',，。；;/\\]+[/\\]+Project[^\s\)\]`\"',，。；;]*", "<local-workspace-path>", txt, flags=re.I)
+    txt = re.sub(r"/(?:home|groups/[A-Za-z0-9_-]+/home)/[A-Za-z0-9._-]+(?:/[^\s\)\]`\"',，。；;]*)?", "<local-server-path>", txt, flags=re.I)
+    txt = re.sub(r"[A-Za-z0-9._-]+\.edu\.cn\b", "<campus-api-host>", txt, flags=re.I)
+    txt = _NON_LOOPBACK_IPV4_RE.sub("<server-ip>", txt)
     txt = txt.replace("\u00b7", "-")
-    txt = txt.replace("揭盲", "拆封").replace("脱盲", "拆封").replace("认识论", "时序可知性")
+    txt = txt.replace("\u63ed\u76f2", "拆封").replace("\u8131\u76f2", "拆封").replace("\u8ba4\u8bc6\u8bba", "时序可知性")
     return txt
 
 
@@ -232,6 +316,8 @@ def run_public_safety_gate() -> int:
         rel = f.relative_to(REPO_ROOT)
         if ".git" in rel.parts:
             continue
+        if "__pycache__" in rel.parts or f.suffix in SKIP_SUFFIXES:
+            raise AssertionError(f"Bytecode artifact found in public repo: {rel}")
         total_files += 1
         low_name = f.name.lower()
         for ext in FORBIDDEN_EXTS:
@@ -253,13 +339,19 @@ def run_public_safety_gate() -> int:
                     raise AssertionError(f"Forbidden text ({label}) in {rel}: {m.group(0)}")
             rel_posix = rel.as_posix()
             if any(rel_posix.startswith(sub + "/") or rel_posix == sub for sub in STRICT_HYGIENE_SUBTREES):
-                for raw_pat, lbl in [("\u00b7", "middle_dot"), ("\u8131\u76f2", "forbidden_tuomang"), ("\u63ed\u76f2", "forbidden_jiemang"), ("\u8ba4\u8bc6\u8bba", "forbidden_epistemic"), ("91548", "local_user_id")]:
+                for raw_pat, lbl in [
+                    ("\u00b7", "middle_dot"),
+                    ("\u8131\u76f2", "forbidden_tuomang"),
+                    ("\u63ed\u76f2", "forbidden_jiemang"),
+                    ("\u8ba4\u8bc6\u8bba", "forbidden_epistemic"),
+                ]:
                     if raw_pat in txt:
                         raise AssertionError(f"Strict hygiene violation ({lbl}) in {rel}")
             if any(rel_posix.startswith(sub + "/") or rel_posix == sub for sub in DOC_PATH_HYGIENE_SUBTREES):
-                for raw_pat, lbl in [("file:///", "local_file_uri"), ("C:\\Users\\", "local_windows_user_path"), ("C:/Users/", "local_windows_user_path"), ("csu.edu.cn", "campus_host")]:
-                    if raw_pat in txt:
-                        raise AssertionError(f"Doc path hygiene violation ({lbl}) in {rel}")
+                for pat, lbl in DOC_PATH_HYGIENE_PATS:
+                    m = pat.search(txt)
+                    if m:
+                        raise AssertionError(f"Doc path hygiene violation ({lbl}) in {rel}: {m.group(0)}")
     return total_files
 
 
@@ -271,14 +363,10 @@ def main():
     ws = Path(args.workspace).resolve()
 
     if not args.verify_only:
-        total_pkg = 0
-        for src_rel, dst_rel in PACKAGE_MAP:
-            n = copy_tree_clean(ws / src_rel, REPO_ROOT / dst_rel)
-            total_pkg += n
-            print(f"Synced package {dst_rel}: {n} files")
         n_s5 = sync_s5_kit_clean(ws / S5_KIT_SRC, REPO_ROOT / S5_KIT_DST)
-        total_pkg += n_s5
         print(f"Synced package {S5_KIT_DST}: {n_s5} files")
+        n_s4 = sync_stage4_kit_clean(ws / STAGE4_KIT_SRC, REPO_ROOT / STAGE4_KIT_DST)
+        print(f"Synced package {STAGE4_KIT_DST}: {n_s4} files")
         total_pub = 0
         for src_rel, dst_rel in PUBLIC_SOURCE_SUBDIRS:
             n = copy_public_texts(ws / src_rel, REPO_ROOT / dst_rel)
@@ -286,7 +374,7 @@ def main():
             print(f"Synced public texts {dst_rel}: {n} files")
         total_rep = copy_allowlisted_reports(ws)
         print(f"Synced allowlisted reports: {total_rep} files")
-        print(f"Total synced: {total_pkg} package files, {total_pub} public text files, {total_rep} reports")
+        print(f"Total synced: {n_s5 + n_s4} package files, {total_pub} public text files, {total_rep} reports")
 
     manifests = verify_manifests()
     for pkg_rel, n in manifests:

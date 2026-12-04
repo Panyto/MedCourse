@@ -943,7 +943,7 @@ def run_cpu_baselines(mimic_rows: List[Dict[str, Any]], out_dir: Path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--name", default="eval")
-    ap.add_argument("--base-model", default="/home/weify/qfeng/model/qwen3-8b")
+    ap.add_argument("--base-model", default="Qwen/Qwen3-8B")
     ap.add_argument("--adapter-dir", default="")
     ap.add_argument("--mimic-probes", required=True)
     ap.add_argument("--synth-probes", default="")

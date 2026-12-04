@@ -129,7 +129,7 @@ def align_verified_state_to_self_state(
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--prompts-jsonl", required=True)
-    ap.add_argument("--base-model", default="/groups/g7900021/home/panyto/models/qwen3-8b")
+    ap.add_argument("--base-model", default="Qwen/Qwen3-8B")
     ap.add_argument("--adapter-dir", default="")
     ap.add_argument("--verified-state-jsonl", default="")
     ap.add_argument("--out-matched-verified-jsonl", default="")

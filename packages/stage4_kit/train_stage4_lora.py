@@ -20,12 +20,12 @@ import time
 from pathlib import Path
 
 
-def free_gib(path="/home/weify"):
+def free_gib(path="."):
     target = path if os.path.exists(path) else os.path.dirname(os.path.abspath(path)) or "."
     return shutil.disk_usage(target).free / (1024 ** 3)
 
 
-def check_gpu_idle(disk_root="/home/weify", min_free_gib=10.0):
+def check_gpu_idle(disk_root=".", min_free_gib=10.0):
     slurm_job = os.environ.get("SLURM_JOB_ID", "").strip()
     if slurm_job and not os.path.exists(disk_root):
         disk_root = "."
@@ -120,7 +120,7 @@ def compute_token_weighted_grad_step(batch_items, model_forward_fn, backward_fn=
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--sft-jsonl", required=True)
-    ap.add_argument("--model", default="/home/weify/qfeng/model/qwen3-8b")
+    ap.add_argument("--model", default="Qwen/Qwen3-8B")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--epochs", type=int, default=3)

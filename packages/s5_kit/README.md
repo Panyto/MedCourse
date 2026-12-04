@@ -1,23 +1,31 @@
-# `s5_kit` (S5/S6 Downstream Utility, Mechanism Attribution & Privacy Audit Suite)
+# `s5_kit` — MedCourse `v1.4.13` 核心生成引擎与公开临床路径知识库
 
-`s5_kit` implements the Stage-1 / Stage-2 offline planning, counterfactual generation orchestration, zero-trust semantic ledger auditing, fixed-rule mechanism attribution, downstream `TSTR` benchmarking (`TF-IDF + LR` & `BAAI/bge-small-zh-v1.5`), and calibrated privacy evaluation (`S6-1` MIA & `S6-2` clinician blinding) on top of frozen [`medcourse_core`](../medcourse_core/README.md) `v0.3.7`.
+本目录是 **MedCourse `v1.4.13`** 的现役冻结主线代码包，负责整次住院多角色纵贯病历（10 类常见临床文书）的时间可见性编译、编译期非干扰保证与匿名四臂盲评打分，**不依赖任何真实住院病历原文**。
 
-## Module Overview
+## 目录文件清单（11 个核心文件 + 本说明）
 
-- **Planning & Generation**:
-  - `s5_common.py`: Shared pathway configuration (`PATHWAY_SPECS` across 17 representative diseases), `build_pathway_stats`, oracle prompt builder, and atomic `SMOKE10` input-fingerprint stamp helpers.
-  - `plan_s5_corpora.py`: Pre-plans counterfactual `S5-1` trajectories (shared across `Full`, `VisibilityOnly`, `OracleLeak`) and 3-prior `S5-2` trajectories (`Route-B` `--kb-only`, `Route-A-Only`, `Route-AB`).
-  - `gen_s5_shard.py`, `gen_direct_32b.py`, `run_s5_r2_master.sh`, `run_*.sh`: Controlled multi-arm generation drivers with `--save-first-try` (`attempt=0` snapshot) support and `fold 9` write guards.
-- **Zero-Trust Auditing & Mechanism Attribution**:
-  - `build_v037_ledgers.py`: Re-verifies planned trajectories without trusting pre-stamped `can_confirm`/`incidental_findings` flags, audits comorbidity drop rates across chapters/diseases, and runs `gate.audit_item_numbers` across all 7 document roles.
-  - `analyze_mechanism_contribution.py`: Isolates core compiler (`First-Try`) vs. `gate.py` rewriting (`Post-Gate`) and temporal visibility (`OracleLeak` vs `VisOnly` vs `Full`) under fixed `v0.3.7` rules and shared planned trajectories.
-  - `audit_s5_intrinsic.py` & `audit_s5_2_17d.py`: Intrinsic clinical safety/oracle leakage audit and unified 17-pathway D0-1 non-past text probe.
-- **Downstream TSTR & Privacy Calibration**:
-  - `t123_bench.py` & `t12_neural_bench.py`: Two-stage `--fit-and-freeze` -> read-only `--eval-frozen` benchmarks for `T1a/T1b` (late surgery escalation), `T2a/T2b` (diagnostic assertion tracking with `2x2` `{Full, VisOnly} x {planner, text_rule}` ablation), and `T3` (drug-group & dose extraction), with strict `fold 9` Stage-1 guardrails.
-  - `build_synth_exported_release.py`, `s6_mia_audit.py`, `build_s6_blind_pack.py`: Full-reference 30-gram export filtering, positive-control calibrated `S6-1` MIA suite, and `S6-2` paired blind clinical review pack builder.
-- **Unit Tests**:
-  - `test_s5_kit.py`: 18 unit tests covering all 17 Route-B pathways, parity checks, `T1/T2/T3` filter & masking guards, `SMOKE10` stamp atomicity, semantic fault-injection on `build_v037_ledgers.py`, and 4-cell mechanism attribution (`test_v21_mechanism_contribution_decomposition`).
+| 文件 | 作用说明 |
+|---|---|
+| `v14_core_engine.py` | `v1.4.13` 主生成引擎：先排结构化住院总时间表（带确定性规则核验），再按文书时刻逐篇编译生成，坚持写前编译 + 极简结构兜底（零事后语义返工） |
+| `v10_event_projector.py` | 确定性时间可见性投影器：在每篇文书时刻 `t` 严格切分四态异步检查（早先已报 / 刚刚新报 / 已开在途 / 未来隐藏）、诊断状态机、跨天用药净天数与围术期分钟边界 |
+| `v10_prompts.py` | 各岗位文书提示词构建器（覆盖入院、首次病程、上级查房、日常病程、术前、手术、麻醉、术后首次、操作记录与出院记录） |
+| `kb_cdss_tools.py` | 临床知识库检索与确定性医学安全核验工具（个体化用药规则、器官与分期计算、检验回报周期与围术期抗凝/麻醉时间窗核验） |
+| `kb_v30_nhc100.json` | 基于国家卫健委 2019 版 126 个公开临床路径构建的结构化医学知识库（`99.3%` 条目可追溯回公开官方原文） |
+| `build_nhc100_public_kb.py` | 从 `public_data/route_b_sources/` 公开纯文本构建 `kb_v30_nhc100.json` 的确定性脚本 |
+| `v14_cohort_filter.py` | 实验队列筛选与分层抽样工具 |
+| `run_v14_ablation.py` | 多臂受控对比与消融实验调度脚本（`direct_matched` / `cond_P` / `cond_T` / `cond_M`） |
+| `v14_quad_blind_pack_and_score.py` | 四臂 / 三臂匿名盲评打包、密码学封存映射键与拆封统计工具 |
+| `test_v14_core_suite.py` | 核心引擎、可见性投影、CDSS 规则、知识库与盲评流程单元测试 |
+| `test_v14_noninterference_suite.py` | 字节级编译期非干扰（`B1`）属性测试：证明任意修改 `t` 之后的未来检查结果或诊断，编译给写手模型的上下文字节级完全不变 |
 
-## Privacy & Safety Note
+## 运行本地单元测试（零 GPU、零真病历）
 
-This directory contains **code and synthetic unit-test fixtures only**. Real de-identified hospital stays, private `stats_v*.json` tables, and `fold 9` holdout data never enter this repository.
+```bash
+python -B -m unittest discover -s packages/s5_kit -p "test_*.py"
+```
+
+全部 35 项测试均使用纯虚构测试夹具运行，无需外部大模型接口、GPU 或任何医院数据。
+
+## 隐私与安全边界
+
+本目录仅包含纯代码、公开临床路径知识库（`kb_v30_nhc100.json`）与虚构单测夹具，不包含任何医院病历原文、医院统计参数表或敏感凭证；所有文件哈希由 `MANIFEST.sha256` 校验。
